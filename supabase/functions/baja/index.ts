@@ -23,12 +23,13 @@ Deno.serve(async (req) => {
 
   const id = data.user.id;
   const { data: p } = await admin.from('perfiles').select('rol').eq('id', id).maybeSingle();
-  if (p?.rol === 'entrenadora') return responde({ error: 'entrenadora' });
-  const { data: c } = await admin.from('clientes').select('id').eq('usuario_id', id).maybeSingle();
+  if (p && p.rol !== 'cliente') return responde({ error: 'entrenadora' });
+  const { data: c } = await admin.from('clientes').select('id,numero').eq('usuario_id', id).maybeSingle();
   if (c) await admin.from('codigos').delete().eq('cliente_id', c.id);
   const { data: f } = await admin.storage.from('informes').list(id, { limit: 100 });
   if (f?.length) await admin.storage.from('informes').remove(f.map((x) => `${id}/${x.name}`));
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) { console.error('baja', error.message); return responde({ error: 'interno' }, 500); }
+  if (c) await admin.from('registro').insert({ nombre: 'Cliente', rol: 'cliente', accion: 'BAJA', tabla: 'cuenta', numero: c.numero });
   return responde({ ok: true });
 });

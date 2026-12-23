@@ -10,6 +10,7 @@ Abre `index.html` en el navegador. No hay que instalar nada.
 
 - **La web** (`index.html`): lo que ve cualquiera que entra.
 - **Área privada** (`area.html`): con cuenta y base de datos. Para registrarse hace falta un código que crea la entrenadora.
+- **Administración**: la misma `area.html`, si la cuenta es de administración. Lleva cuentas, textos de la web, ejercicios, fichas y registro de cambios.
 - **Demostración** (`demo.html`): el área privada sin cuenta, con datos de ejemplo que vuelven a su sitio al recargar.
 
 | Carpeta | Qué hay |
@@ -30,6 +31,11 @@ Usa [Supabase](https://supabase.com), con los servidores en París.
 | `supabase/migrations/` | Tablas, permisos y funciones, en orden |
 | `supabase/functions/alta/` | Crea la cuenta si el código es válido |
 | `supabase/functions/baja/` | Borra la cuenta y todos sus datos |
+| `supabase/functions/admin/` | Contraseñas, correos, bloqueos y borrados. Solo administración |
 | `comun/config.js` | Dirección del proyecto y clave pública |
 
-La clave de `config.js` es pública a propósito. Lo que protege los datos son las reglas de la base de datos: cada cliente ve solo lo suyo y la entrenadora lo ve todo.
+La clave de `config.js` es pública a propósito. Lo que protege los datos son las reglas de la base de datos: cada cliente ve solo lo suyo, la entrenadora ve a todos sus clientes y administración lo ve y lo cambia todo.
+
+## Al publicar cambios
+
+Sube el número de `?v=` en `index.html`, `area.html` y `demo.html`. Así los navegadores no mezclan archivos viejos y nuevos.

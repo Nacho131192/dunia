@@ -3,19 +3,7 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], quieto = matchMedia('(prefers-reduced-motion:reduce)');
 
   /* ---- la tabla: cuatro ejercicios, cinco maneras de hacerlos ---- */
-  const FILAS = [['s', 'Sentadilla'], ['p', 'Peso muerto'], ['r', 'Remo'], ['e', 'Empuje']];
-  const COL = [
-    { g: 'Embarazo', t: 'Antes del parto', que: 'Fuerza, espalda y respiración. El plan cambia a medida que crece la barriga.', pido: 'El visto bueno de tu matrona o de tu ginecóloga.', como: 'Videollamadas y plan en casa.',
-      s: ['sentadilla-embarazo', 'Con una silla delante para apoyarte.'], p: ['pesomuerto-embarazo', 'Con la pesa sobre un cajón, para no bajar tanto.'], r: ['remo-embarazo', 'Sentada en la pelota, con una banda suave.'], e: ['empuje-embarazo', 'En la pared, con los pies separados.'] },
-    { g: 'Embarazo', t: 'Después del parto', que: 'Abdomen, suelo pélvico y fuerza para volver a coger peso.', pido: 'El visto bueno de tu matrona. Si notas sensación de peso en la vagina o se te escapa la orina, antes te ve una fisioterapeuta.', como: 'Ratos cortos en casa y videollamadas de revisión.',
-      s: ['sentadilla-posparto', 'De la silla, soltando el aire al subir.'], p: ['pesomuerto-posparto', 'Sin peso. Es el gesto de coger al bebé.'], r: ['remo-posparto', 'Sentada, con el bebé al lado.'], e: ['empuje-posparto', 'De rodillas y con poco recorrido.'] },
-    { g: 'Funcional y personal', t: 'Empiezo de cero', que: 'Los movimientos básicos bien hechos, antes de meter peso.', pido: 'Un cuestionario corto. Si sale algo, te pediré que lo consultes antes con tu médico.', como: 'Videollamada para aprender la técnica y plan en casa.',
-      s: ['sentadilla-silla', 'Te sientas y te levantas, sin prisa.'], p: ['pesomuerto-inicio', 'Sin peso, llevando la cadera atrás.'], r: ['remo-pie', 'De pie, con una banda.'], e: ['empuje-pie', 'En la pared.'] },
-    { g: 'Funcional y personal', t: 'Ya entreno', que: 'Fuerza y resistencia con pesas rusas, bandas y tu propio peso. Como en el box, pero en casa.', pido: 'Que me cuentes qué levantas ahora y si arrastras alguna lesión.', como: 'Plan por semanas y revisión de técnica por videollamada.',
-      s: ['sentadilla-pesa', 'Con la pesa rusa al pecho.'], p: ['pesomuerto-pesa', 'Con la pesa rusa, desde el suelo.'], r: ['remo-pesa', 'Una mano apoyada y la pesa en la otra.'], e: ['empuje-plancha', 'En el suelo, flexiones completas.'] },
-    { g: 'Funcional y personal', t: 'Desde una silla', que: 'Toda la sesión se hace en una silla, sea la de la cocina o la de ruedas.', pido: 'Que me digas qué movimientos haces bien y cuáles te cuestan.', como: 'Plan en casa o sesiones en directo.',
-      s: ['sentadilla-sentado', 'Estiras una pierna y luego la otra.'], p: ['pesomuerto-sentado', 'Te inclinas y recoges la pesa.'], r: ['remo-silla', 'La misma banda, sin levantarte.'], e: ['empuje-silla', 'Con la banda por detrás del respaldo.'] },
-  ];
+  const { FILAS, COL } = window.WR_TABLA;
   let sel = 0;
   const m = $('.matriz');
   m.innerHTML = `<div class="nom" aria-hidden="true"><span>Toca una columna</span>${FILAS.map(f => `<span>${f[1]}</span>`).join('')}</div>` + COL.map((c, i) => { const ini = !i || COL[i - 1].g !== c.g; return `<button class="col${ini ? ' ini' : ''}" style="--c:var(--k${i})" data-i="${i}" aria-pressed="false"><span class="gru">${ini ? c.g : ''}</span><b>${c.t}</b>${FILAS.map(([k, n]) => `<span><em data-n="${n}">${c[k][1]}</em><svg data-fig="${c[k][0]}" data-estilo="silueta" data-pelo="${i < 2 ? 'mono' : ''}" role="img" aria-label="${n}"></svg></span>`).join('')}</button>`; }).join('');
@@ -83,9 +71,16 @@
   const obs = new ResizeObserver(() => { if (hero.clientWidth !== W || hero.clientHeight !== H) monta(); else lineas(); }); obs.observe(hero); cols.forEach(c => obs.observe(c));
   $('.letra').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.documentElement.style.setProperty('--zoom', b.dataset.z); $$('.letra button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 
-  const Q = [['Embarazo y posparto', [['¿Puedo empezar si nunca he hecho deporte?', 'Pregúntaselo a tu matrona. Si te dice que sí, las primeras semanas son muy suaves.'], ['Doy el pecho y duermo poco. ¿Tiene sentido?', 'Sí, si tu matrona lo ve bien. Las sesiones son cortas y contamos con que algunas no saldrán.']]],
-    ['Funcional y personal', [['¿Necesito pesas rusas?', 'Para empezar, no. Con tu peso y una mochila cargada hay para semanas. Cuando toque comprar, te digo cuál.'], ['¿Vale si nunca he pisado un gimnasio?', 'Sí. Empezamos sin peso y lo añadimos cuando el movimiento te salga bien.']]],
-    ['Para todo el mundo', [['¿Quién puede ver mi ficha?', 'Tú y yo, y la persona que te ayude si entrenas con alguien. Nunca te pediré datos de salud por WhatsApp.'], ['¿Y si un día no puedo?', 'Lo marcas en tu área y movemos la sesión.'], ['¿Hay permanencia?', 'No. Te das de baja desde tu área cuando quieras.']]]];
-  $('#faq').innerHTML = Q.map(([g, l]) => `<div><h3>${g}</h3><dl>${l.map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl></div>`).join('');
+  /* textos cambiados desde el panel */
+  const base = JSON.parse(JSON.stringify(COL));
+  document.addEventListener('wr-textos', () => {
+    const de = window.WR_TEXTOS.de;
+    COL.forEach((c, i) => {
+      for (const k of ['t', 'que', 'pido', 'como']) c[k] = de(`t${i}.${k}`) ?? base[i][k];
+      FILAS.forEach(([k], j) => { c[k][1] = de(`t${i}.${k}`) ?? base[i][k][1]; cols[i].querySelectorAll('em')[j].textContent = c[k][1]; });
+      cols[i].querySelector('b').textContent = c.t;
+    });
+    elige(sel);
+  });
   Figura.todas();
 }

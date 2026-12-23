@@ -17,7 +17,7 @@ window.EJS = [['remo', 'Remo con banda'], ['sentarse', 'Sentarse y levantarse'],
   const dias = [], d = new Date();
   const fiesta = x => (x.getMonth() === 11 && x.getDate() > 23) || (x.getMonth() === 0 && x.getDate() < 7);
   while (dias.length < 5) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 && !fiesta(d)) dias.push(new Date(d)); }
-  const HORAS = ['9:30', '11:00', '13:15', '17:00', '18:30'];
+  const H0 = ['9:30', '11:00', '13:15', '17:00', '18:30']; let HORAS = H0;
   const lleno = (i, j) => C ? ocupadas.has(exacta(i, HORAS[j])) : (i * 3 + j * 2) % 7 === 0;
   const dia = (x, l) => x.toLocaleDateString('es-ES', l ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '');
   /* Con config.js la reserva se guarda en la base de datos. Sin él, es una simulación. */
@@ -26,6 +26,7 @@ window.EJS = [['remo', 'Remo con banda'], ['sentarse', 'Sentarse y levantarse'],
   const exacta = (k, h) => { const x = dias[k], s = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}T${h.padStart(5, '0')}:00`, u = new Date(s + 'Z'), z = new Date(u.toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).replace(' ', 'T') + 'Z'); return new Date(2 * u - z).toISOString(); };
   const estrecho = matchMedia('(max-width:760px)');
   const monta = el => {
+    if (!HORAS.length) { el.innerHTML = '<p>Ahora mismo no hay horas para reservar desde aquí. Escríbeme por WhatsApp y buscamos una.</p>'; return; }
     let i = 0;
     const horas = () => HORAS.map((h, j) => `<label class="op"><input type="radio" name="hora" value="${h}" ${lleno(i, j) ? 'disabled' : ''} required><span>${h}</span></label>`).join('');
     const tabla = el.dataset.reserva === 'tabla' && !estrecho.matches, frase = el.dataset.reserva === 'frase' && !estrecho.matches;
@@ -43,6 +44,8 @@ window.EJS = [['remo', 'Remo con banda'], ['sentarse', 'Sentarse y levantarse'],
   };
   const todas = () => document.querySelectorAll('[data-reserva]').forEach(monta);
   todas(); estrecho.addEventListener('change', todas);
+  /* horas cambiadas desde el panel */
+  document.addEventListener('wr-textos', () => { const v = window.WR_TEXTOS.de('horas'), n = v === undefined ? H0 : v.split(',').map(x => x.trim()).filter(Boolean); if (n.join() !== HORAS.join()) { HORAS = n; todas(); } });
   if (C) rpc('horas_ocupadas').then(r => r.json()).then(l => { if (Array.isArray(l) && l.length) { l.forEach(x => ocupadas.add(new Date(x).toISOString())); todas(); } }).catch(() => {});
   const b = document.querySelector('[data-menu]'), n = document.getElementById('nav');
   b?.addEventListener('click', () => { const a = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', a); n.classList.toggle('abierto', a); });

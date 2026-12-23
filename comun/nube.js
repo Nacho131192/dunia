@@ -9,7 +9,8 @@ window.NUBE = (() => {
   const dia = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ });
   const mayus = s => s[0].toUpperCase() + s.slice(1);
   const corta = d => fmt(d, { day: 'numeric', month: 'short' });
-  const E = { rol: null, nombre: '', uid: null };
+  const E = { rol: null, nombre: '', uid: null, bloqueada: false }, BASE = { ...D.ejercicios };
+  D.dibujos = BASE;
 
   /* fechas "AAAA-MM-DD" al mediodía, para que el huso no las mueva */
   const f12 = s => new Date(s + 'T12:00:00Z');
@@ -32,26 +33,30 @@ window.NUBE = (() => {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { E.rol = null; D.clientes = []; return null; }
     E.uid = session.user.id;
-    const p = comprueba(await sb.from('perfiles').select('rol,nombre').eq('id', E.uid).maybeSingle());
-    if (!p) { await sb.auth.signOut(); E.rol = null; return null; }
+    const p = comprueba(await sb.from('perfiles').select('rol,nombre,bloqueado').eq('id', E.uid).maybeSingle());
+    E.bloqueada = !!(p && p.bloqueado);
+    if (!p || p.bloqueado) { await sb.auth.signOut(); E.rol = null; return null; }
     E.rol = p.rol; E.nombre = p.nombre;
-    const jefa = p.rol === 'entrenadora', ayer = new Date(Date.now() - 3 * 36e5).toISOString();
-    const [cl, fi, pl, inf, me, ci, se] = await T(
+    const jefa = p.rol !== 'cliente', ayer = new Date(Date.now() - 3 * 36e5).toISOString();
+    const [cl, fi, pl, inf, me, ci, se, ej] = await T(
       sb.from('clientes').select('*').order('creado', { ascending: false }), sb.from('fichas').select('*'),
       sb.from('planes').select('*').order('creado', { ascending: false }).limit(400), sb.from('informes').select('*').order('creado', { ascending: false }).limit(600),
       sb.from('mensajes').select('*').order('creado', { ascending: false }).limit(600), sb.from('citas').select('*').gte('cuando', ayer).order('cuando').limit(200),
-      sb.from('servicios').select('*').order('orden'));
+      sb.from('servicios').select('*').order('orden'), sb.from('ejercicios').select('*').order('nombre'));
+    D.ejercicios = { ...BASE };
+    for (const x of ej) { const b = BASE[x.dibujo] || BASE.remo; D.ejercicios[x.clave] = { ...b, fig: b.fig || (BASE[x.dibujo] ? x.dibujo : 'remo'), n: x.nombre, zona: x.zona, bases: x.bases, pasos: x.pasos, dibujo: x.dibujo, oculto: !x.visible, propio: !BASE[x.clave] }; }
     const lun = dia(D.hoy.lunes);
     D.clientes = cl.map(c => {
       const f = fi.find(x => x.cliente_id === c.id) || {}, q = pl.find(x => x.cliente_id === c.id), i = inf.filter(x => x.cliente_id === c.id).reverse(), m = me.filter(x => x.cliente_id === c.id).reverse(), ct = ci.filter(x => x.cliente_id === c.id);
       return {
-        uuid: c.id, id: c.numero, nombre: c.nombre, apellidos: c.apellidos, lleva: c.lleva || undefined, simple: !!c.lleva, silla: c.en_silla, sit: c.servicio, detalle: c.detalle, modo: c.modo || 'Sin decidir',
+        uuid: c.id, usuario: c.usuario_id, creado: c.creado, id: c.numero, nombre: c.nombre, apellidos: c.apellidos, lleva: c.lleva || undefined, simple: !!c.lleva, silla: c.en_silla, sit: c.servicio, detalle: c.detalle, modo: c.modo || 'Sin decidir',
         tripa: c.servicio === 'embarazo', pelo: c.pelo, medico: { ok: { activa: 1, por_revisar: 2, sin_informe: 0 }[c.estado], t: c.salud_texto }, rojo: c.alarma, cuenta: c.notas, ejemplo: c.ejemplo,
         resp: Array.isArray(f.respuestas) ? f.respuestas : [], ficha: f,
         plan: q ? q.ejercicios : [], sesion: q ? q.nombre : '', notaPlan: q ? q.nota : '', minutos: q ? q.minutos : 0, dias: q ? [...q.dias].sort() : [],
-        informes: i.map(x => ({ f: corta(f12(x.fecha)), e: x.esfuerzo, m: x.molestia, z: x.zona, n: x.texto, en: x.ejercicio })),
+        informes: i.map(x => ({ f: corta(f12(x.fecha)), e: x.esfuerzo, m: x.molestia, z: x.zona, n: x.texto, en: x.ejercicio, uid: x.id })),
         hechos: [...new Set(i.filter(x => x.fecha >= lun).map(x => f12(x.fecha).getUTCDay() || 7))],
-        mensajes: m.map(x => ({ d: x.de === 'entrenadora' ? 1 : 0, t: x.texto, h: hace(x.creado) })),
+        mensajes: m.map(x => ({ d: x.de === 'entrenadora' ? 1 : 0, t: x.texto, h: hace(x.creado), uid: x.id })),
+        planes: pl.filter(x => x.cliente_id === c.id).map(x => ({ uid: x.id, f: corta(x.creado), n: x.nombre, k: x.ejercicios.length })),
         citas: ct.map(x => ({ id: x.id, dia: cuando(x.cuando), hora: hora(x.cuando), t: x.titulo, enlace: x.enlace })),
         proxima: ct[0] ? { dia: cuando(ct[0].cuando), hora: hora(ct[0].cuando), t: ct[0].titulo, enlace: ct[0].enlace } : null,
       };
@@ -64,17 +69,31 @@ window.NUBE = (() => {
       const [av, co, ll] = await T(sb.from('avisos').select('*').is('atendido', null).order('creado', { ascending: false }).limit(60), sb.from('codigos').select('*').order('creado', { ascending: false }).limit(30), sb.from('llamadas').select('*').eq('estado', 'pendiente').gte('cuando', ayer).order('cuando').limit(40));
       const acc = { molestia: 'Ajustar sesión', facil: 'Ajustar sesión', medico: 'Ver ficha', nuevo: 'Ver ficha', informe: 'Ver informe', mensaje: 'Contestar', ausencia: 'Visto', baja: 'Visto' };
       D.avisos = av.filter(a => num(a.cliente_id)).map(a => ({ uid: a.id, id: num(a.cliente_id), tipo: a.tipo, t: a.titulo, s: a.detalle, acc: acc[a.tipo] }));
-      D.codigos = co.map(k => ({ c: k.codigo, para: k.para, sit: k.servicio, f: dia(k.creado) === dia(new Date()) ? 'Creado hoy' : `Creado el ${fmt(k.creado, { day: 'numeric', month: 'long' })}`, e: k.usado ? 'Usado' : new Date(k.caduca) < new Date() ? 'Caducado' : 'Sin usar', id: num(k.cliente_id) }));
+      D.codigos = co.map(k => ({ c: k.codigo, para: k.para, sit: k.servicio, tipo: k.tipo, caduca: fmt(k.caduca, { day: 'numeric', month: 'long' }), f: dia(k.creado) === dia(new Date()) ? 'Creado hoy' : `Creado el ${fmt(k.creado, { day: 'numeric', month: 'long' })}`, e: k.usado ? 'Usado' : new Date(k.caduca) < new Date() ? 'Caducado' : 'Sin usar', id: num(k.cliente_id) }));
       D.llamadas = ll.map(x => ({ id: x.id, nombre: x.nombre, tel: x.telefono, dia: cuando(x.cuando), hora: hora(x.cuando) }));
     }
+    if (E.rol === 'admin') await cargaAdmin(inf, me);
     return E.rol;
+  }
+
+  /* lo que solo ve administración */
+  const A = { cuentas: [], registro: [], web: {}, llamadas: [], cifras: {}, abierto: null };
+  async function cargaAdmin(inf, me) {
+    const [cu, re, we, ll] = await T(sb.rpc('cuentas'), sb.from('registro').select('*').order('id', { ascending: false }).limit(300), sb.from('web').select('*'), sb.from('llamadas').select('*').order('cuando', { ascending: false }).limit(100));
+    const semana = Date.now() - 7 * 864e5, ultimos = l => l.filter(x => new Date(x.creado) > semana).length;
+    A.cuentas = cu.map(x => ({ id: x.id, correo: x.correo, rol: x.rol, nombre: x.nombre, bloqueado: x.bloqueado, creada: fmt(x.creada, { day: 'numeric', month: 'long', year: 'numeric' }), entro: x.entro ? hace(x.entro) : 'Nunca', numero: x.numero, yo: x.id === E.uid }));
+    A.registro = re.map(x => ({ cuando: hace(x.cuando), nombre: x.nombre, rol: x.rol, accion: x.accion, tabla: x.tabla, numero: x.numero, detalle: x.detalle }));
+    A.web = Object.fromEntries(we.map(x => [x.clave, x.valor]));
+    A.llamadas = ll.map(x => ({ id: x.id, nombre: x.nombre, tel: x.telefono, cuando: `${cuando(x.cuando)}, ${hora(x.cuando)}`, estado: x.estado }));
+    A.cifras = { informes: ultimos(inf), mensajes: ultimos(me) };
+    if (A.abierto === null) await fetch(`${url}/auth/v1/settings`, { headers: { apikey: clave } }).then(r => r.json()).then(x => { A.abierto = x.disable_signup === false; }).catch(() => {});
   }
 
   const yo = () => D.clientes[0];
   const ERR = {
     no_existe: 'No encuentro ese código. Revisa que esté bien escrito.', usado: 'Ese código ya se ha usado. Si eres tú, entra con tu correo.', caducado: 'Ese código ha caducado. Pídele a Dunia uno nuevo.',
     espera: 'Demasiados intentos. Prueba dentro de una hora.', correo: 'Ya hay una cuenta con ese correo. Entra con ella o usa otro.', correo_mal: 'Revisa el correo electrónico.',
-    clave: 'La contraseña tiene que tener entre 10 y 72 caracteres, y no ser de las fáciles de adivinar.', nombre: 'Falta el nombre.', permisos: 'Hay que aceptar los dos primeros permisos.', entrenadora: 'Esta cuenta no se puede borrar desde aquí.',
+    clave: 'La contraseña tiene que tener entre 10 y 72 caracteres, y no ser de las fáciles de adivinar.', nombre: 'Falta el nombre.', permisos: 'Hay que aceptar los dos primeros permisos.', permiso: 'Tu cuenta no tiene permiso para esto.', propia: 'Tu propia cuenta no se puede cambiar desde aquí.', cuenta: 'Esa cuenta ya no existe.', sesion: 'Tu sesión ha caducado. Vuelve a entrar.', entrenadora: 'Esta cuenta no se puede borrar desde aquí.',
   };
   async function funcion(n, cuerpo) {
     const { data: { session } } = await sb.auth.getSession();
@@ -88,8 +107,12 @@ window.NUBE = (() => {
     estado: E, carga,
     async entrar(email, password) {
       const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) throw new Error(/fetch/i.test(error.message) ? FALLO.network : 'El correo o la contraseña no coinciden.');
+      if (error) throw new Error(/fetch/i.test(error.message) ? FALLO.network : error.code === 'user_banned' ? 'Esta cuenta está bloqueada. Habla con Dunia.' : 'El correo o la contraseña no coinciden.');
       return carga();
+    },
+    async clave(nueva) {
+      const { error } = await sb.auth.updateUser({ password: nueva });
+      if (error) throw new Error(error.code === 'same_password' ? 'Es la misma que ya tenías. Escribe otra.' : error.code === 'weak_password' ? ERR.clave : /reauth|session/i.test(error.code || '') ? 'Sal, vuelve a entrar y cámbiala entonces.' : /fetch/i.test(error.message) ? FALLO.network : 'No se ha podido cambiar. Prueba otra vez en un momento.');
     },
     async salir() { await sb.auth.signOut(); E.rol = null; D.clientes = []; D.avisos = []; D.codigos = []; D.llamadas = []; },
     comprobar: codigo => funcion('alta', { accion: 'comprobar', codigo }),
@@ -108,7 +131,7 @@ window.NUBE = (() => {
     },
     async verInforme(ruta) { return comprueba(await sb.storage.from('informes').createSignedUrl(ruta, 120)).signedUrl; },
     async informe(r) { comprueba(await sb.from('informes').insert({ cliente_id: yo().uuid, esfuerzo: r.e, molestia: r.m, zona: r.z, ejercicio: r.en, animo: r.s || '', texto: r.n || '' })); await carga(); },
-    async mensaje(c, texto) { comprueba(await sb.from('mensajes').insert({ cliente_id: c.uuid, de: E.rol === 'entrenadora' ? 'entrenadora' : 'cliente', texto })); await carga(); },
+    async mensaje(c, texto) { comprueba(await sb.from('mensajes').insert({ cliente_id: c.uuid, de: E.rol === 'cliente' ? 'cliente' : 'entrenadora', texto })); await carga(); },
     async moverDias(dias) { comprueba(await sb.rpc('mover_dias', { p_dias: dias })); await carga(); },
     async hoyNo() { comprueba(await sb.rpc('hoy_no_puedo')); },
     async copia() { const [a, b, c, d, f] = await T(sb.from('clientes').select('*'), sb.from('fichas').select('*'), sb.from('planes').select('*'), sb.from('informes').select('*'), sb.from('mensajes').select('*')); return { cliente: a, ficha: b, planes: c, informes: d, mensajes: f }; },
@@ -122,12 +145,43 @@ window.NUBE = (() => {
     async valida(c, t, notas) { comprueba(await sb.from('clientes').update({ estado: 'activa', salud_texto: t, notas }).eq('id', c.uuid)); comprueba(await sb.from('avisos').update({ atendido: new Date().toISOString() }).eq('cliente_id', c.uuid).in('tipo', ['nuevo', 'medico']).is('atendido', null)); await carga(); },
     async notas(c, notas) { comprueba(await sb.from('clientes').update({ notas }).eq('id', c.uuid)); await carga(); },
     async atender(uid) { comprueba(await sb.from('avisos').update({ atendido: new Date().toISOString() }).eq('id', uid)); await carga(); },
-    async codigo(k) { comprueba(await sb.from('codigos').insert({ codigo: k.c, para: k.para, servicio: k.sit })); await carga(); },
+    async codigo(k) { comprueba(await sb.from('codigos').insert({ codigo: k.c, para: k.para, servicio: k.sit, ...(k.tipo === 'entrenadora' ? { tipo: 'entrenadora' } : {}) })); await carga(); },
     async anula(c) { comprueba(await sb.from('codigos').delete().eq('codigo', c)); await carga(); },
     async modalidad(s) { comprueba(await sb.from('servicios').update({ plan: !!s.plan, directo: !!s.directo, presencial: !!s.presencial }).eq('servicio', s.sit)); },
     async cita(c, cuandoIso, titulo, enlace) { comprueba(await sb.from('citas').insert({ cliente_id: c.uuid, cuando: cuandoIso, titulo, enlace: enlace || null })); await carga(); },
     async borraCita(id) { comprueba(await sb.from('citas').delete().eq('id', id)); await carga(); },
     async llamada(id, estado) { comprueba(await sb.from('llamadas').update({ estado }).eq('id', id)); await carga(); },
+    /* administración */
+    admin: {
+      datos: A,
+      fotoUrl: r => `${url}/storage/v1/object/public/web/${r}`,
+      async cuenta(accion, id, mas = {}) { await funcion('admin', { accion, id, ...mas }); await carga(); },
+      async rol(id, rol) { comprueba(await sb.rpc('cambiar_rol', { p_id: id, p_rol: rol })); await carga(); },
+      async cliente(c, datos, ficha) {
+        comprueba(await sb.from('clientes').update(datos).eq('id', c.uuid));
+        comprueba(await sb.from('fichas').update(ficha).eq('cliente_id', c.uuid)); await carga();
+      },
+      async borraCliente(c) { if (c.usuario) return this.cuenta('borrar', c.usuario, { confirmo: true }); comprueba(await sb.from('clientes').delete().eq('id', c.uuid)); await carga(); },
+      async quita(tabla, id) { if (!['informes', 'mensajes', 'planes', 'llamadas'].includes(tabla)) return; comprueba(await sb.from(tabla).delete().eq('id', id)); await carga(); },
+      async quitaArchivo(c) { comprueba(await sb.storage.from('informes').remove([c.ficha.informe_ruta])); comprueba(await sb.from('fichas').update({ informe_ruta: null }).eq('cliente_id', c.uuid)); await carga(); },
+      async web(pon, quita) {
+        if (pon.length) comprueba(await sb.from('web').upsert(pon));
+        if (quita.length) comprueba(await sb.from('web').delete().in('clave', quita));
+        await carga();
+      },
+      async foto(archivo) {
+        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[archivo.type];
+        if (!ext) throw new Error('La foto tiene que ser JPG, PNG o WebP.');
+        if (archivo.size > 5242880) throw new Error('La foto pesa demasiado. El máximo son 5 MB.');
+        const vieja = A.web.foto, ruta = `dunia-${Date.now()}.${ext}`;
+        comprueba(await sb.storage.from('web').upload(ruta, archivo, { contentType: archivo.type }));
+        await this.web([{ clave: 'foto', valor: ruta }], []);
+        if (vieja) await sb.storage.from('web').remove([vieja]);
+      },
+      async quitaFoto() { const v = A.web.foto; await this.web([], ['foto']); if (v) await sb.storage.from('web').remove([v]); },
+      async ejercicio(x) { comprueba(await sb.from('ejercicios').upsert(x)); await carga(); },
+      async copia() { const t = ['perfiles', 'clientes', 'fichas', 'planes', 'informes', 'mensajes', 'citas', 'avisos', 'codigos', 'llamadas', 'servicios', 'ejercicios', 'web', 'registro'], r = await T(...t.map(x => sb.from(x).select('*').limit(10000))); return { fecha: new Date().toISOString(), cuentas: A.cuentas, ...Object.fromEntries(t.map((x, i) => [x, r[i]])) }; },
+    },
     async borraEjemplos() { comprueba(await sb.from('clientes').delete().eq('ejemplo', true)); await carga(); },
   };
 })();
