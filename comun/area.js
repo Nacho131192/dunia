@@ -13,9 +13,21 @@
   const WEB = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'web/' : '';
   const X = {}; /* piezas que añade admin.js */
   const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  /* fechas siempre como "AAAA-MM-DD" */
+  const f12 = f => new Date(f + 'T12:00:00Z'), suma = (f, n) => { const x = f12(f); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const nDia = f => f12(f).getUTCDay() || 7, lunesDe = f => suma(f, 1 - nDia(f));
+  const fch = (f, o) => f12(f).toLocaleDateString('es-ES', { timeZone: 'UTC', ...o }).replace(/[.,]/g, '');
+  const diaLargo = f => { const t = fch(f, { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
+  const estado = x => x.hecho ? 'Hecho' : x.fecha < D.hoy.iso ? 'Sin hacer' : 'Pendiente';
+  /* semana: los entrenamientos con fecha de la semana en curso. Con datos de ejemplo se saca de los días del plan */
+  if (!N) D.clientes.forEach(c => { c.planUid = `p-${c.id}`; c.semana = c.dias.map(d => ({ id: `${c.id}-${d}`, fecha: suma(lunesDe(D.hoy.iso), d - 1), uid: c.planUid, nombre: c.sesion, plan: c.plan, nota: c.notaPlan, frase: c.frase || '', minutos: c.minutos, hecho: c.hechos.includes(d) })); });
+  /* lo que le toca al cliente: lo de hoy, aunque ya esté hecho, o lo siguiente de esta semana. Nunca lo pasado */
+  const tocaDe = c => c.semana.find(x => x.fecha === D.hoy.iso) || c.semana.find(x => x.fecha > D.hoy.iso && !x.hecho) || null;
+  const act = () => { const c = cli(ui.yo), t = tocaDe(c); return t ? { ...c, t, plan: t.plan, sesion: t.nombre, minutos: t.minutos, notaPlan: t.nota, frase: t.frase } : c; };
 
   const ui = { yo: '4817', ver: '5528', tab: 'plan', busca: '', filtro: '', catBusca: '', ses: null, inf: null, alta: null, nuevo: null, aviso: '', edit: null, baja: false, ocupado: false };
   ui.buscaM = ''; D.sinLeer = []; D.nuevos = 0;
+  D.mes = null;
   if (N) { ui.ver = ''; D.clientes = []; D.avisos = []; D.codigos = []; D.agenda = []; D.llamadas = []; }
 
   /* ---------- iconos ---------- */
@@ -23,7 +35,7 @@
     casa: 'M4 11 12 4l8 7M6 9.5V20h12V9.5', semana: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8', informe: 'M6 3.5h9l3.5 3.5v13.5H6zM9.5 11h6M9.5 15h6', chat: 'M4 5h16v11.5H11L6.5 20v-3.5H4z',
     persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', gente: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 19.500c.6-3.500 3.100-5.200 6.500-5.200s5.900 1.700 6.500 5.200M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.300 3.600 4.700',
     llave: 'M14.500 14a5 5 0 1 0-4.600-3L4 17v3h3.500v-2.500H10V15l1.600-1.600A5 5 0 0 0 14.500 14ZM16 8.200v.1', pesa: 'M3 12h18M6.500 7.500v9M17.500 7.500v9M9 6v12M15 6v12', video: 'M3.500 6.500h11v11h-11zM14.500 10.500l6-3v9l-6-3', mas: 'M12 5v14M5 12h14', ok: 'm5 12.500 4.500 4.500L19 7.500', der: 'm9 5 7 7-7 7', izq: 'm15 5-7 7 7 7',
-    sube: 'm6 14 6-6 6 6', baja: 'm6 10 6 6 6-6', quita: 'M6 6l12 12M18 6 6 18', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.500 15.500 20.500 20.500', ojo: 'M12 4 2.800 20h18.400zM12 10v4.500M12 17.200v.1', archivo: 'M12 16V5M7.500 9.500 12 5l4.500 4.500M5 16v3.500h14V16', copia: 'M8.500 8.500h11v11h-11zM15.500 8.500v-4h-11v11h4', reloj: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM12 7.500V12l3 2', lista: 'M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4 6.500h.1M4 12h.1M4 17.500h.1', web: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17', candado: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
+    sube: 'm6 14 6-6 6 6', baja: 'm6 10 6 6 6-6', quita: 'M6 6l12 12M18 6 6 18', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.500 15.500 20.500 20.500', ojo: 'M12 4 2.800 20h18.400zM12 10v4.500M12 17.200v.1', archivo: 'M12 16V5M7.500 9.500 12 5l4.500 4.500M5 16v3.500h14V16', copia: 'M8.500 8.500h11v11h-11zM15.500 8.500v-4h-11v11h4', reloj: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM12 7.500V12l3 2', lista: 'M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4 6.500h.1M4 12h.1M4 17.500h.1', web: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17', mes: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8M8 14h2M14 14h2M8 17h2', candado: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
   };
   const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${T[n]}"/></svg>`;
   const fig = (ej, base, c, x = '') => {
@@ -42,13 +54,13 @@
 
   /* ---------- marco ---------- */
   const NAV_C = [['hoy', 'casa', 'Hoy'], ['semana', 'semana', 'Mi semana'], ['informes', 'informe', 'Informes'], ['mensajes', 'chat', 'Mensajes'], ['ficha', 'persona', 'Mi ficha']];
-  const NAV_D = [['d-hoy', 'casa', 'Hoy'], ['d-mensajes', 'chat', 'Mensajes'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios']];
-  const NAV_A = [['a-inicio', 'casa', 'Resumen'], ['d-hoy', 'reloj', 'Hoy'], ['d-mensajes', 'chat', 'Mensajes'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios'], ['a-web', 'web', 'Web'], ['a-cuentas', 'persona', 'Cuentas'], ['a-registro', 'informe', 'Actividad']].filter(x => WEB || x[0] !== 'a-web');
+  const NAV_D = [['d-hoy', 'casa', 'Hoy'], ['d-mensajes', 'chat', 'Mensajes'], ['d-programa', 'mes', 'Programaciones'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios']];
+  const NAV_A = [['a-inicio', 'casa', 'Resumen'], ['d-hoy', 'reloj', 'Hoy'], ['d-mensajes', 'chat', 'Mensajes'], ['d-programa', 'mes', 'Programaciones'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios'], ['a-web', 'web', 'Web'], ['a-cuentas', 'persona', 'Cuentas'], ['a-registro', 'informe', 'Actividad']].filter(x => WEB || x[0] !== 'a-web');
   const marca = `<a class="marca" href="${N ? './' : 'index.html'}" aria-label="Wom_Ray, inicio">Wom<i></i>Ray</a>`;
 
   function marco(v, cuerpo, dunia) {
-    const c = cli(ui.yo), nav = dunia ? (esA() ? NAV_A : NAV_D) : NAV_C;
-    const activa = { 'd-cliente': 'd-clientes', 'd-editor': 'd-clientes', sesion: 'hoy', informe: 'hoy', 'a-ejercicio': 'd-ejercicios', 'a-servicio': 'd-servicios', 'd-chat': 'd-mensajes' }[v] || v;
+    const c = cli(ui.yo), nav = (dunia ? (esA() ? NAV_A : NAV_D) : NAV_C).filter(x => x[0] !== 'd-programa' || window.WR_PROGRAMA);
+    const activa = { 'd-cliente': 'd-clientes', 'd-editor': ui.edit && ui.edit.vuelve !== 'd-cliente' ? 'd-programa' : 'd-clientes', sesion: 'hoy', informe: 'hoy', 'a-ejercicio': 'd-ejercicios', 'a-servicio': 'd-servicios', 'd-chat': 'd-mensajes', 'd-semana': 'd-programa' }[v] || v;
     const n = dunia ? { 'd-hoy': [D.avisos.length, 'pendientes'], 'd-mensajes': [D.sinLeer.length, 'sin leer'] } : { mensajes: [N ? D.nuevos : c.nuevos || 0, 'sin leer'] };
     return `<div class="app ${dunia ? `es-dunia${esA() ? ' es-admin' : ''}` : 'es-cliente'}${!dunia && c.simple ? ' es-simple' : ''}">
       <header class="cab">${marca}
@@ -57,7 +69,6 @@
       </header>
       <main id="main" tabindex="-1">${cuerpo}</main></div>`;
   }
-  const diaS = (n, mes) => { const x = new Date(D.hoy.lunes); x.setUTCDate(x.getUTCDate() + n - 1); return mes ? x.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : x.getUTCDate(); };
   const cabecera = (t, sub, der = '') => `<div class="tit"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${der}</div>`;
 
   /* ---------- alta ---------- */
@@ -142,25 +153,27 @@
       <a class="bot" href="#hoy">Entrar en mi área</a></section>`); },
 
     /* ---------- cliente ---------- */
-    hoy: () => { const c = cli(ui.yo);
-      if (!c.plan.length) return marco('hoy', `${cabecera(`Hola, ${e(c.lleva || c.nombre)}`, D.hoy.dia)}
+    hoy: () => { const c = act();
+      if (!c.t && !c.plan.length) return marco('hoy', `${cabecera(`Hola, ${e(c.lleva || c.nombre)}`, D.hoy.dia)}
         <section class="espera"><h2>Dunia está preparando tu plan</h2><ol class="ruta"><li class="hecho">Cuenta creada</li><li class="${c.medico.ok ? 'hecho' : 'ahora'}">${c.medico.ok ? 'Ficha recibida' : 'Falta el informe médico'}</li><li class="${c.medico.ok ? 'ahora' : ''}">Dunia lo revisa</li><li>Recibes tu primera sesión</li></ol>
         ${c.medico.ok ? '<p>Aparecerá aquí en cuanto esté. Mientras, puedes escribirle.</p><a class="bot s" href="#mensajes">Escribir a Dunia</a>' : '<p>Sin él no se puede activar tu plan. Una foto de la nota de tu médico sirve.</p><button class="bot" data-a="sube-informe">Subir el informe</button>'}</section>`);
-      const hechoHoy = c.hechos.includes(hoy), toca = c.dias.includes(hoy);
+      const cita = c.proxima ? `<section class="cita">${ic('video')}<div><h2>${e(c.proxima.t)}</h2><p>${e(c.proxima.dia)}, ${e(c.proxima.hora)}</p></div>${c.proxima.dia === 'Hoy' ? entraVideo(c.proxima) : ''}</section>` : '';
+      if (!c.t) return marco('hoy', `${cabecera(`Hola, ${e(c.lleva || c.nombre)}`, D.hoy.dia)}<section class="espera"><h2>Esta semana no te queda ningún entrenamiento</h2><p>Cuando Dunia programe los siguientes, los verás aquí.</p><a class="bot s" href="#mensajes">Escribir a Dunia</a>${cita}</section>`);
+      const toca = c.t.fecha === D.hoy.iso, hechoHoy = c.t.hecho;
       return marco('hoy', `${cabecera(`Hola, ${e(c.lleva || c.nombre)}`, D.hoy.dia + (c.sit === 'embarazo' || c.sit === 'posparto' ? ` · ${e(c.detalle)}` : ''))}
         <div class="dos"><section class="sesion-hoy">
           <div class="escena">${fig((c.plan[1] || c.plan[0]).ej, c.plan[1] || c.plan[0], c)}</div>
-          <div class="sh-t"><h2>${e(c.sesion)}</h2><p>${c.plan.length} ${c.plan.length === 1 ? 'ejercicio' : 'ejercicios'}, ${c.minutos} minutos${c.lleva ? `. Ponte delante de ${e(c.nombre)}` : ''}</p>
-          ${hechoHoy ? `<p class="hecho-t">${ic('ok')}Hecha. Dunia ya tiene tu informe.</p>${frase(c)}` : `<div class="sh-b"><a class="bot g" href="#sesion" data-a="empieza">${toca ? 'Empezar la sesión' : 'Hacerla hoy'}</a>${toca ? `<button class="enl" data-a="hoyno">${c.lleva ? 'Hoy no puede entrenar' : 'Hoy no puedo entrenar'}</button>` : ''}</div>`}</div>
+          <div class="sh-t"><h2>${e(c.sesion)}</h2><p>${c.plan.length} ${c.plan.length === 1 ? 'ejercicio' : 'ejercicios'}, ${c.minutos} minutos${toca ? '' : `. Te toca el ${diaLargo(c.t.fecha).toLowerCase()}`}${c.lleva ? `. Ponte delante de ${e(c.nombre)}` : ''}</p>
+          ${hechoHoy ? `<p class="hecho-t">${ic('ok')}Hecha. Dunia ya tiene tu informe.</p>${frase(c)}` : `<div class="sh-b">${toca ? '<a class="bot g" href="#sesion" data-a="empieza">Empezar la sesión</a>' : `<button class="bot g" data-a="adelanta" data-id="${e(c.t.id)}">Hacerla hoy</button>`}${toca ? `<button class="enl" data-a="hoyno">${c.lleva ? 'Hoy no puede entrenar' : 'Hoy no puedo entrenar'}</button>` : ''}</div>`}</div>
           <ol class="mini">${c.plan.map(p => `<li>${fig(p.ej, p, c, 'data-fija')}<div><strong>${e(D.ejercicios[p.ej].n)}</strong><span>${p.series} × ${e(p.reps)} · ${e((D.bases[p.base] || '').toLowerCase())}</span></div></li>`).join('')}</ol></section>
         <aside>
-          ${c.notaPlan ? `<section class="nota-d"><h2>Qué ha cambiado esta semana</h2><p>${e(c.notaPlan)}</p><footer>Dunia</footer></section>` : ''}
-          ${c.proxima ? `<section class="cita">${ic('video')}<div><h2>${e(c.proxima.t)}</h2><p>${e(c.proxima.dia)}, ${e(c.proxima.hora)}</p></div>${c.proxima.dia === 'Hoy' ? entraVideo(c.proxima) : ''}</section>` : ''}
+          ${c.notaPlan ? `<section class="nota-d"><h2>Qué cambia y por qué</h2><p>${e(c.notaPlan)}</p><footer>Dunia</footer></section>` : ''}
+          ${cita}
           <section class="parar"><h2>${ic('ojo')}${!SALUD.includes(c.sit) ? 'Para la sesión si' : 'Para y llama a tu matrona o ve a urgencias si'}</h2><ul>${parar(c).map(x => `<li>${x}</li>`).join('')}</ul><p><strong>Dolor en el pecho o falta de aire que no se pasa: 112.</strong></p></section>
         </aside></div>`); },
 
-    sesion: () => { const c = cli(ui.yo); if (!c.plan.length) return V.hoy();
-      const s = ui.ses || (ui.ses = { i: 0, serie: 1, mol: {} }), p = c.plan[s.i], E = D.ejercicios[p.ej];
+    sesion: () => { const c = act(); if (!c.t || c.t.fecha !== D.hoy.iso) return V.hoy();
+      const s = ui.ses && ui.ses.i < c.plan.length ? ui.ses : (ui.ses = { i: 0, serie: 1, mol: {} }), p = c.plan[s.i], E = D.ejercicios[p.ej];
       return marco('sesion', `<div class="toca"><div class="barra-s"><a class="enl" href="#hoy">${ic('izq')}Salir</a><ol aria-label="Ejercicio ${s.i + 1} de ${c.plan.length}">${c.plan.map((_, k) => `<li class="${k < s.i ? 'hecho' : k === s.i ? 'ahora' : ''}"></li>`).join('')}</ol><span>${s.i + 1} de ${c.plan.length}</span></div>
         <div class="toca-c"><div class="escena">${fig(p.ej, p, c)}</div>
         <div class="toca-t">${c.simple ? `<h1>${e(p.simple || E.n)}</h1><p class="rep">${e(p.reps)} veces</p><p class="para-a"><strong>Para ${e(c.lleva)}:</strong> ${e(p.nota)}</p>` : `<h1>${e(E.n)}</h1><p class="rep">${e(p.reps)}${/^\d+$/.test(p.reps) ? ' repeticiones' : ''}</p>
@@ -176,7 +189,7 @@
         <div class="stop${ui.para ? ' abierta' : ''}"><button class="bot p" data-a="para" aria-expanded="${!!ui.para}">${ic('ojo')}${c.lleva ? 'Parar, no se encuentra bien' : 'Parar, no me encuentro bien'}</button>
         ${ui.para ? `<div class="stop-c" role="alert"><h2>Deja el ejercicio y siéntate</h2><p>Llama al <a href="tel:112">112</a> si hay dolor en el pecho, desmayo, falta de aire que no se pasa o sangrado abundante. Dunia no atiende urgencias.</p><p>Si es otra cosa, para por hoy y cuéntaselo en el informe.</p><a class="bot s" href="#informe">Terminar aquí y hacer el informe</a></div>` : ''}</div></div>`); },
 
-    informe: () => { const c = cli(ui.yo), s = ui.ses || { mol: {} }; const f = ui.inf || (ui.inf = { e: 5, m: Object.keys(s.mol).length ? 3 : 0, z: '', n: '', s: 'Bien' });
+    informe: () => { const c = act(), s = ui.ses || { mol: {} }; const f = ui.inf || (ui.inf = { e: 5, m: Object.keys(s.mol).length ? 3 : 0, z: '', n: '', s: 'Bien' });
       const quien = c.lleva ? c.nombre : '';
       return marco('informe', `<form class="inf" data-f="informe">${cabecera(quien ? `¿Cómo le ha ido a ${e(quien)}?` : '¿Cómo ha ido?', 'Con esto Dunia prepara la próxima.')}${s.fin ? frase(c) : ''}
         <fieldset class="esc"><legend>Esfuerzo</legend><div class="reg"><input type="range" name="e" min="0" max="10" value="${f.e}" aria-describedby="e-t" style="--v:${f.e * 10}%"><output id="e-t">${f.e}, ${ESF[f.e]}</output></div></fieldset>
@@ -187,8 +200,9 @@
         <label class="campo ancho" for="inf-n"><span>Algo que quieras contarle</span><textarea id="inf-n" name="n" rows="3" placeholder="${quien ? 'Se cansó en la última, le gustó la música…' : 'En la tercera serie noté…'}">${e(f.n)}</textarea></label>
         <div class="acc"><button class="bot g">Enviar a Dunia</button></div></form>`); },
 
-    semana: () => { const c = cli(ui.yo); return marco('semana', `${cabecera('Mi semana', `Del ${diaS(1)} al ${diaS(7, 1)}`)}
-        <ol class="sem">${DIAS.map((d, i) => { const n = i + 1, t = c.dias.includes(n), h = c.hechos.includes(n); return `<li class="${n === hoy ? 'es-hoy ' : ''}${h ? 'hecho' : t ? 'toca-d' : ''}"><span>${d}<b>${diaS(n)}</b></span>${t ? `<div><strong>${e(c.sesion)}</strong><p>${c.minutos} min</p>${h ? `<p class="hecho-t">${ic('ok')}Hecha</p>` : n === hoy ? '<a class="bot" href="#sesion" data-a="empieza">Empezar</a>' : `<button class="enl" data-a="mueve" data-d="${n}">Mover de día</button>`}</div>` : '<div class="desc">Descanso</div>'}</li>`; }).join('')}</ol>
+    semana: () => { const c = cli(ui.yo), l = Array.from({ length: 8 - nDia(D.hoy.iso) }, (_, i) => suma(D.hoy.iso, i)), queda = c.semana.some(x => x.fecha >= D.hoy.iso);
+      return marco('semana', `${cabecera('Mi semana', l.length > 1 ? `De hoy al domingo ${fch(l.at(-1), { day: 'numeric', month: 'long' })}` : diaLargo(l[0]))}
+        <ol class="sem" style="--d:${l.length}">${l.map((f, i) => { const t = c.semana.find(x => x.fecha === f); return `<li class="${i ? '' : 'es-hoy '}${t ? (t.hecho ? 'hecho' : 'toca-d') : ''}"><span>${i ? DIAS[nDia(f) - 1] : 'hoy'}<b>${+f.slice(8)}</b></span>${t ? `<div><strong>${e(t.nombre)}</strong><p>${t.minutos} min</p>${t.hecho ? `<p class="hecho-t">${ic('ok')}Hecha</p>` : i ? `<button class="enl" data-a="mueve" data-id="${e(t.id)}">Mover de día</button>` : '<a class="bot" href="#sesion" data-a="empieza">Empezar</a>'}</div>` : '<div class="desc">Descanso</div>'}</li>`; }).join('')}</ol>${queda ? '' : '<p class="vacio">No te quedan entrenamientos esta semana. Los de la próxima saldrán aquí el lunes.</p>'}
         ${c.proxima ? `<section class="cita">${ic('video')}<div><h2>${e(c.proxima.t)} con Dunia</h2><p>${e(c.proxima.dia)}, ${e(c.proxima.hora)}</p></div>${c.proxima.dia === 'Hoy' ? entraVideo(c.proxima) : '<button class="bot s" data-a="cambia-cita">Pedir otro día</button>'}</section>` : ''}`); },
 
     informes: () => { const c = cli(ui.yo); return marco('informes', `${cabecera('Mis informes', 'Lo que has contado después de cada sesión')}${c.informes.length ? grafico(c) + listaInf(c) : '<p class="vacio">Aquí verás cada informe después de tu primera sesión.</p>'}`); },
@@ -206,12 +220,12 @@
       <div class="dos"><section><h2>Pendiente de ti</h2>${D.avisos.length ? `<ul class="avisos">${D.avisos.map((a, i) => { const c = cli(a.id); return `<li class="a-${a.tipo}">${ic({ molestia: 'ojo', medico: 'archivo', facil: 'sube', nuevo: 'persona', informe: 'informe', mensaje: 'chat', ausencia: 'reloj', baja: 'quita' }[a.tipo])}<div><strong>${e(a.t)}</strong><p>${e(a.s)}</p><span>${num(a.id)} ${tag(c)}</span></div><button class="bot s" data-a="atiende" data-i="${i}">${e(a.acc)}</button></li>`; }).join('')}</ul>` : '<p class="vacio">Nada pendiente. Los informes nuevos aparecerán aquí.</p>'}</section>
       <aside>${D.llamadas.length ? `<section><h2>Llamadas reservadas</h2><ol class="llam">${D.llamadas.map(x => `<li><div><strong>${e(x.nombre)}</strong><p>${e(x.dia)}, ${e(x.hora)}</p><a href="tel:${e(x.tel.replace(/[^0-9+]/g, ''))}">${e(x.tel)}</a></div><button class="bot s" data-a="llamada" data-id="${e(x.id)}">Hecha</button></li>`).join('')}</ol></section>` : ''}
       <section><h2>Agenda</h2>${D.agenda.length ? '' : '<p class="vacio">Hoy no tienes sesiones en directo.</p>'}<ol class="agenda">${D.agenda.map(a => { const c = cli(a.id); return `<li class="${a.hecho ? 'hecho' : ''}"><time>${a.h}</time><div><strong>${e(c.nombre)}</strong><p>${e(a.t)}</p></div>${a.hecho ? ic('ok') : entraVideo(a)}</li>`; }).join('')}</ol></section>
-      <section><h2>Entrenan hoy por su cuenta</h2><ul class="hoyen">${D.clientes.filter(c => c.dias.includes(hoy) && !D.agenda.some(a => a.id === c.id)).map(c => `<li><a href="#d-cliente" data-a="abre" data-id="${c.id}">${e(c.nombre)}</a><span>${c.hechos.includes(hoy) ? 'Hecha' : 'Sin empezar'}</span></li>`).join('')}</ul></section></aside></div>`, 1),
+      <section><h2>Entrenan hoy por su cuenta</h2><ul class="hoyen">${D.clientes.filter(c => c.semana.some(x => x.fecha === D.hoy.iso) && !D.agenda.some(a => a.id === c.id)).map(c => `<li><a href="#d-cliente" data-a="abre" data-id="${c.id}">${e(c.nombre)}</a><span>${c.semana.find(x => x.fecha === D.hoy.iso).hecho ? 'Hecha' : 'Sin empezar'}</span></li>`).join('')}</ul></section></aside></div>`, 1),
 
     'd-clientes': () => { const q = ui.busca.toLowerCase(), l = D.clientes.filter(c => (!ui.filtro || sitsDe(c).includes(ui.filtro)) && (!q || `${c.nombre} ${c.apellidos} ${c.id}`.toLowerCase().includes(q)));
       return marco('d-clientes', `${cabecera('Clientes', `${D.clientes.length} en total`, '<a class="bot" href="#d-codigos">' + ic('mas') + 'Nuevo cliente</a>')}
       <div class="filtros"><label class="busca" for="q">${ic('busca')}<input id="q" type="search" placeholder="Nombre o número" value="${e(ui.busca)}" aria-label="Buscar por nombre o número"></label><div class="ops">${opcion('filtro', '', 'Todos', !ui.filtro)}${Object.entries(D.situaciones).filter(([k]) => D.clientes.some(c => sitsDe(c).includes(k))).map(([k, t]) => opcion('filtro', k, e(t), ui.filtro === k)).join('')}</div></div>
-      <div class="tabla"><table><thead><tr><th>N.º</th><th>Cliente</th><th>Servicio</th><th>Salud</th><th>Último informe</th><th>Esta semana</th></tr></thead><tbody>${l.map(c => { const u = c.informes.at(-1); return `<tr><td data-l="N.º">${c.id}</td><td data-l="Cliente"><a href="#d-cliente" data-a="abre" data-id="${c.id}">${e(c.nombre)} ${e(c.apellidos)}</a>${c.ejemplo ? '<small>Ejemplo inventado</small>' : ''}</td><td data-l="Servicio">${tag(c)}<small>${e(c.detalle)}</small></td><td data-l="Salud" class="${c.medico.ok === 1 ? '' : 'mal'}">${e(c.medico.t)}</td><td data-l="Último informe">${u ? `${u.f}<small>Esfuerzo ${u.e}${u.m ? `, molestia ${u.m}` : ''}</small>` : 'Ninguno'}</td><td data-l="Esta semana">${c.dias.length ? `${c.hechos.length} de ${c.dias.length}` : 'Sin plan'}</td></tr>`; }).join('')}</tbody></table>${l.length ? '' : '<p class="vacio">Nadie con ese nombre o número. Prueba con otra búsqueda.</p>'}</div>${N && D.clientes.some(c => c.ejemplo) ? `<p class="nota">Hay clientes inventados para que veas cómo funciona el panel. <button class="enl" data-a="borra-ejemplos">${ui.borraEj ? 'Pulsa otra vez para quitarlos' : 'Quitar los ejemplos'}</button></p>` : ''}`, 1); },
+      <div class="tabla"><table><thead><tr><th>N.º</th><th>Cliente</th><th>Servicio</th><th>Salud</th><th>Último informe</th><th>Esta semana</th></tr></thead><tbody>${l.map(c => { const u = c.informes.at(-1); return `<tr><td data-l="N.º">${c.id}</td><td data-l="Cliente"><a href="#d-cliente" data-a="abre" data-id="${c.id}">${e(c.nombre)} ${e(c.apellidos)}</a>${c.ejemplo ? '<small>Ejemplo inventado</small>' : ''}</td><td data-l="Servicio">${tag(c)}<small>${e(c.detalle)}</small></td><td data-l="Salud" class="${c.medico.ok === 1 ? '' : 'mal'}">${e(c.medico.t)}</td><td data-l="Último informe">${u ? `${u.f}<small>Esfuerzo ${u.e}${u.m ? `, molestia ${u.m}` : ''}</small>` : 'Ninguno'}</td><td data-l="Esta semana">${c.semana.length ? `${c.semana.filter(x => x.hecho).length} de ${c.semana.length}` : 'Sin programar'}</td></tr>`; }).join('')}</tbody></table>${l.length ? '' : '<p class="vacio">Nadie con ese nombre o número. Prueba con otra búsqueda.</p>'}</div>${N && D.clientes.some(c => c.ejemplo) ? `<p class="nota">Hay clientes inventados para que veas cómo funciona el panel. <button class="enl" data-a="borra-ejemplos">${ui.borraEj ? 'Pulsa otra vez para quitarlos' : 'Quitar los ejemplos'}</button></p>` : ''}`, 1); },
 
     'd-mensajes': () => bandeja(null),
     'd-chat': () => bandeja(cli(ui.ver)),
@@ -220,15 +234,15 @@
       ${cabecera(`${e(c.nombre)} ${e(c.apellidos)}`, `${num(c.id)} ${tag(c)} <span>${e(c.detalle)}</span>`, `<div class="acc">${esA() ? '<button class="bot s" data-a="mira">Ver su área</button>' : ''}` + (c.medico.ok === 1 ? `<a class="bot" href="#d-editor" data-a="edita">${c.plan.length ? 'Ajustar sesión' : 'Preparar sesión'}</a>` : `<button class="bot" data-a="valida">${c.medico.ok === 2 ? 'Dar por buena la ficha' : 'Marcar informe como recibido'}</button>`) + '</div>')}
       <section class="cuenta-c"><h2>${ic('ojo')}No olvidar</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul></section>
       <div class="tabs" role="tablist">${[['plan', 'Plan'], ['informes', 'Informes'], ['salud', 'Ficha de salud'], ['mensajes', 'Mensajes'], ...(esA() ? [['datos', 'Datos y permisos']] : [])].map(([k, n]) => `<button role="tab" aria-selected="${t === k}" data-a="tab" data-t="${k}">${n}</button>`).join('')}</div>
-      <div role="tabpanel">${t === 'plan' ? (c.plan.length ? `<h2>${e(c.sesion)}</h2><p>${c.minutos} minutos, ${c.dias.map(d => DIAS[d - 1]).join(', ').replace(/, ([^,]*)$/, ' y $1')}</p><ol class="mini gr">${c.plan.map(p => `<li>${fig(p.ej, p, c, 'data-fija')}<div><strong>${e(D.ejercicios[p.ej].n)}</strong><span>${p.series} × ${e(p.reps)} · ${e((D.bases[p.base] || '').toLowerCase())}</span><span>${e(p.mat)}</span></div></li>`).join('')}</ol>${c.frase ? `<p class="nota"><strong>Frase para el final:</strong> ${e(c.frase)}</p>` : ''}` : `<p class="vacio">${c.medico.ok === 1 ? 'Todavía no tiene plan.' : 'El plan se podrá activar cuando su ficha esté revisada.'}</p>`) + (N ? citas(c) : '') + (esA() ? X.planes(c) : '')
+      <div role="tabpanel">${t === 'plan' ? (c.plan.length ? `<h2>${e(c.sesion)}</h2><p>Última sesión que le has mandado, ${c.minutos} minutos</p><ol class="mini gr">${c.plan.map(p => `<li>${fig(p.ej, p, c, 'data-fija')}<div><strong>${e(D.ejercicios[p.ej].n)}</strong><span>${p.series} × ${e(p.reps)} · ${e((D.bases[p.base] || '').toLowerCase())}</span><span>${e(p.mat)}</span></div></li>`).join('')}</ol>${c.frase ? `<p class="nota"><strong>Frase para el final:</strong> ${e(c.frase)}</p>` : ''}` : `<p class="vacio">${c.medico.ok === 1 ? 'Todavía no tiene plan.' : 'El plan se podrá activar cuando su ficha esté revisada.'}</p>`) + suSemana(c) + (N ? citas(c) : '') + (esA() ? X.planes(c) : '')
         : t === 'datos' && esA() ? X.datos(c)
         : t === 'informes' ? (c.informes.length ? grafico(c) + listaInf(c) : '<p class="vacio">Aún no ha enviado ninguno.</p>')
         : t === 'salud' ? `<dl class="fs"><div><dt>${sitsDe(c).length > 1 ? 'Servicios' : 'Servicio'}</dt><dd>${tag(c)}</dd></div><div><dt>Circunstancias</dt><dd>${e(c.detalle)}</dd></div><div><dt>Informe médico</dt><dd>${e(c.medico.t)}</dd></div><div><dt>Cómo trabajáis</dt><dd>${e(c.modo)}</dd></div>${c.lleva ? `<div><dt>Lleva la cuenta</dt><dd>${e(c.lleva)}</dd></div>` : ''}${c.resp ? `<div><dt>Respuestas con un sí</dt><dd>${c.resp.length ? c.resp.map(e).join('<br>') : 'Ninguna'}</dd></div>` : ''}${datosFicha(c)}<div><dt>No olvidar</dt><dd><form data-f="notas" class="fnotas"><label class="oculto" for="nt">Notas, una por línea</label><textarea id="nt" name="nt" rows="4">${e(c.cuenta.join('\n'))}</textarea><button class="bot s">Guardar notas</button></form></dd></div></dl>` : (esA() ? '<p class="nota pri">Lo que escribas aquí le llega firmado por Dunia.</p>' : '') + chat(c, 1)}</div>`, 1); },
 
-    'd-editor': () => { const c = cli(ui.ver); if (!ui.edit || ui.edit.id !== c.id) ui.edit = { id: c.id, plan: c.plan.map(p => ({ ...p })), nota: '', frase: c.frase || '', sesion: c.sesion || 'Primera sesión' };
+    'd-editor': () => { const c = cli(ui.ver); if (!ui.edit || ui.edit.id !== c.id) ui.edit = nuevaEd(c);
       const E = ui.edit, u = c.informes.at(-1), q = ui.catBusca.toLowerCase();
-      return marco('d-editor', `<a class="enl vuelve" href="#d-cliente">${ic('izq')}${e(c.nombre)}</a>
-      ${cabecera('Ajustar sesión', `${num(c.id)} ${tag(c)} <span>${e(c.detalle)}</span>`)}
+      return marco('d-editor', `<a class="enl vuelve" href="#${E.vuelve}">${ic('izq')}${E.vuelve === 'd-cliente' ? e(c.nombre) : 'Programaciones'}</a>
+      ${cabecera(E.vuelve === 'd-cliente' ? 'Ajustar sesión' : `Entrenamiento de ${e(c.nombre)}`, `${num(c.id)} ${tag(c)} <span>${e(c.detalle)}</span>`)}
       <div class="editor"><section class="cat"><h2>Añadir</h2><label class="busca" for="cq">${ic('busca')}<input id="cq" type="search" placeholder="Remo, piernas…" value="${e(ui.catBusca)}" aria-label="Buscar ejercicio"></label>
         <ul>${Object.entries(D.ejercicios).filter(([, x]) => !x.oculto && (!q || `${x.n} ${x.zona}`.toLowerCase().includes(q))).map(([k, x]) => `<li><button data-a="anade" data-e="${k}">${fig(k, x.bases[0], null, 'data-fija')}<span><strong>${e(x.n)}</strong><small>${e(x.zona)}</small></span>${ic('mas')}</button></li>`).join('')}</ul></section>
       <section class="hoja"><label class="campo ancho" for="ed-n"><span>Nombre de la sesión</span><input id="ed-n" value="${e(E.sesion)}"></label>
@@ -238,7 +252,7 @@
           <label class="h-nota">Nota para ${e(c.lleva || c.nombre)}<input data-k="nota" data-i="${i}" value="${e(p.nota)}" placeholder="Opcional"></label>${al ? `<p class="aviso">${ic('ojo')}<span>${al}</span></p>` : ''}</div></li>`; }).join('')}</ol>${E.plan.length ? '' : '<p class="vacio">Añade el primer ejercicio desde la lista.</p>'}</section>
       <aside><section class="cuenta-c"><h2>${ic('ojo')}No olvidar</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul></section>
         ${u ? `<section class="ult"><h2>Último informe</h2><p>${u.f}. Esfuerzo ${u.e}${u.m ? `, molestia ${u.m} en ${e((u.z || 'zona sin indicar').toLowerCase())}` : ', sin molestias'}.</p>${u.n ? `<blockquote>${e(u.n)}</blockquote>` : ''}</section>` : ''}
-        <section class="envia"><label class="campo" for="ed-nota"><span>Cuéntale qué cambia y por qué</span><textarea id="ed-nota" rows="4" placeholder="He cambiado…">${e(E.nota)}</textarea></label><label class="campo" for="ed-frase"><span>Frase para el final</span><textarea id="ed-frase" rows="2" maxlength="240" placeholder="Opcional">${e(E.frase)}</textarea><small>La verá al terminar la sesión.</small></label><button class="bot g" data-a="envia" ${E.plan.length ? '' : 'disabled'}>Enviar a ${e(c.lleva || c.nombre)}</button></section></aside></div>`, 1); },
+        <section class="envia">${X.dias ? X.dias(c) : ''}<label class="campo" for="ed-nota"><span>Cuéntale qué cambia y por qué</span><textarea id="ed-nota" rows="4" placeholder="Opcional. Le llega como mensaje">${e(E.nota)}</textarea></label><label class="campo" for="ed-frase"><span>Frase para el final</span><textarea id="ed-frase" rows="2" maxlength="240" placeholder="Opcional">${e(E.frase)}</textarea><small>La verá al terminar la sesión.</small></label><button class="bot g" data-a="envia" ${E.plan.length ? '' : 'disabled'}>Enviar a ${e(c.lleva || c.nombre)}</button></section></aside></div>`, 1); },
 
     'd-ejercicios': () => { const b = Object.keys(D.bases); return marco('d-ejercicios', `${cabecera('Ejercicios', 'Cada ejercicio, en todas las formas en que lo puedes mandar', esA() ? '<button class="bot" data-a="a-ej">' + ic('mas') + 'Nuevo ejercicio</button>' : '')}
       <div class="tabla matriz"><table><thead><tr><th>Ejercicio</th>${b.map(k => `<th>${D.bases[k]}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.ejercicios).filter(([, x]) => esA() || !x.oculto).map(([k, x]) => `<tr><th scope="row">${esA() ? `<button class="enl" data-a="a-ej" data-e="${e(k)}">${e(x.n)}</button>` : e(x.n)}<small>${e(x.zona)}${x.oculto ? '. Oculto' : ''}</small></th>${b.map(z => `<td data-l="${D.bases[z]}" class="${x.bases.includes(z) ? '' : 'no'}">${x.bases.includes(z) ? fig(k, z, null, 'data-fija') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -273,6 +287,9 @@
   const datosFicha = c => { const f = c.ficha; if (!f) return ''; const l = [['Nacimiento', f.nacimiento && f.nacimiento.split('-').reverse().join('/')], ['Teléfono', f.telefono], ['Municipio', f.municipio], ['Si pasa algo', f.emergencia], ['Tiene en casa', (f.material || []).join(', ')], ['Ha contado', f.otros]]; return l.filter(x => x[1]).map(([t, v]) => `<div><dt>${t}</dt><dd>${e(v)}</dd></div>`).join('') + (f.informe_ruta ? '<div><dt>Informe subido</dt><dd><button class="bot s" data-a="ver-informe">Abrir el informe</button></dd></div>' : ''); };
   const citas = c => `<section class="citas"><h2>Sesiones en directo</h2>${(c.citas || []).length ? `<ul class="hoyen">${c.citas.map(x => `<li><span>${e(x.dia)}, ${e(x.hora)}. ${e(x.t)}</span><button class="enl" data-a="borra-cita" data-id="${e(x.id)}">Anular</button></li>`).join('')}</ul>` : '<p class="vacio">No hay ninguna fijada.</p>'}<form data-f="cita" class="fcita">${campo('ci-d', 'Día', { tipo: 'date' })}${campo('ci-h', 'Hora', { tipo: 'time' })}${campo('ci-t', 'Qué es', { v: 'Sesión en directo' })}${campo('ci-e', 'Enlace de la videollamada', { tipo: 'url', req: 0, ph: 'https://' })}<button class="bot s">Fijar sesión</button></form></section>`;
   const frase = c => c.frase ? `<figure class="frase"><p>${e(c.frase)}</p><figcaption>Dunia</figcaption></figure>` : '';
+  /* borrador de una sesión. Marca solo los días que ya tenían esta misma, para no pisar otras */
+  const nuevaEd = (c, o = {}) => ({ id: c.id, uid: c.planUid, plan: c.plan.map(p => ({ ...p })), nota: '', frase: c.frase || '', sesion: c.sesion || 'Primera sesión', lunes: lunesDe(D.hoy.iso), dias: c.semana.filter(x => x.fecha >= D.hoy.iso && !x.hecho && x.uid === c.planUid).map(x => x.fecha), vuelve: 'd-cliente', ...o });
+  const suSemana = c => window.WR_PROGRAMA && c.medico.ok === 1 ? `<section class="citas"><h2>Esta semana</h2>${c.semana.length ? `<ul class="hoyen">${c.semana.map(x => `<li><span>${diaLargo(x.fecha)}. ${e(x.nombre)}</span><span>${estado(x)}</span></li>`).join('')}</ul>` : '<p class="vacio">No tiene ningún entrenamiento.</p>'}<p class="arr"><button class="bot s" data-a="prog-de" data-id="${e(c.id)}">Programar su semana</button></p></section>` : '';
   const bandeja = c => {
     const q = ui.buscaM.toLowerCase(), ult = x => x.mensajes.at(-1), k = D.sinLeer.length;
     const l = D.clientes.filter(x => !q || `${x.nombre} ${x.apellidos} ${x.lleva || ''} ${x.id}`.toLowerCase().includes(q)).sort((a, b) => (ult(b)?.ts || '').localeCompare(ult(a)?.ts || '') || !!ult(b) - !!ult(a) || a.nombre.localeCompare(b.nombre, 'es'));
@@ -315,6 +332,7 @@
       if (rol === 'cliente') ui.yo = D.clientes[0].id;
       if (/^d-(cliente|editor)$/.test(v) && !cli(ui.ver)) v = 'd-clientes';
       if (v === 'd-chat' && !cli(ui.ver)) v = 'd-mensajes';
+      if (v === 'd-editor' && cli(ui.ver).medico.ok !== 1) v = 'd-cliente';
       if (/^alta-(datos|salud|medico)$/.test(v) && !(ui.alta && ui.alta.ok)) v = 'codigo';
       if (v === 'alta-cuenta' && !(ui.alta && ui.alta.ok)) v = 'codigo';
     }
@@ -334,7 +352,7 @@
     if (foco) { const x = raiz.querySelector(foco); if (x) { x.focus(); if (x.setSelectionRange && x.type !== 'email') try { x.setSelectionRange(x.value.length, x.value.length); } catch {} } }
     else if (v !== ultima && ultima && !conFoco) document.getElementById('main')?.focus({ preventScroll: true });
     ultima = v;
-    if (esA()) raiz.querySelectorAll('.cab nav [aria-current],.secs [aria-current]').forEach(x => { x.parentElement.scrollLeft = x.offsetLeft - 90; });
+    if (/^(d|a)-/.test(v)) raiz.querySelectorAll('.cab nav [aria-current],.secs [aria-current]').forEach(x => { x.parentElement.scrollLeft = x.offsetLeft - 90; });
     document.title = `Wom_Ray, ${esA() && !ui.como ? 'administración' : v.startsWith('d-') ? 'panel de Dunia' : 'área privada'}`;
   }
   const ve = h => { if (location.hash === '#' + h) pinta(); else location.hash = h; };
@@ -358,7 +376,7 @@
   const A = {
     'pon-codigo': () => { ui.alta.cod = D.codigos.find(c => c.e === 'Sin usar')?.c || ''; pinta('#al-cod'); },
     empieza: () => { ui.para = false; ui.ses = { i: 0, serie: 1, mol: {} }; ui.inf = null; },
-    serie: () => { const c = cli(ui.yo), s = ui.ses, p = c.plan[s.i]; if (s.serie < p.series && !s.mol[s.i]) s.serie++; else if (s.i < c.plan.length - 1) { s.i++; s.serie = 1; } else { s.fin = true; return ve('informe'); } pinta(); },
+    serie: () => { const c = act(), s = ui.ses, p = c.plan[s.i]; if (s.serie < p.series && !s.mol[s.i]) s.serie++; else if (s.i < c.plan.length - 1) { s.i++; s.serie = 1; } else { s.fin = true; return ve('informe'); } pinta(); },
     molesta: () => { const s = ui.ses; if (s.mol[s.i]) delete s.mol[s.i]; else s.mol[s.i] = 1; pinta(); },
     salir: () => { if (ui.como) { ui.como = null; ui.ses = null; ui.inf = null; return ve('d-cliente'); } guarda(() => N.salir(), '', 'entrar'); },
     'ver-informe': () => { const w = open('', '_blank'); guarda(async () => { const u = await N.verInforme(cli(ui.ver).ficha.informe_ruta); if (w) { w.opener = null; w.location = u; } else location.href = u; }); },
@@ -367,12 +385,14 @@
     anula: b => guarda(() => N.anula(b.dataset.c), 'Código anulado'),
     'borra-ejemplos': () => { if (!ui.borraEj) { ui.borraEj = true; return pinta(); } ui.borraEj = false; guarda(() => N.borraEjemplos(), 'Ejemplos quitados'); },
     'baja-si': () => { ui.baja = false; if (N) return guarda(() => N.baja(), 'Tu cuenta y tus datos se han borrado', 'entrar'); di('En la web real, aquí se borraría todo'); pinta(); },
-    hoyno: () => { if (N) return guarda(() => N.hoyNo(), 'Sin problema. Dunia lo sabe'); const c = cli(ui.yo); c.dias = c.dias.filter(x => x !== hoy); aviso({ id: c.id, tipo: 'informe', t: `${c.nombre} no ha podido hacer la sesión de hoy`, s: 'Ha avisado desde su área', acc: 'Ver informe' }); di('Sin problema. Dunia lo sabe'); pinta(); },
+    hoyno: () => { if (N) return guarda(() => N.hoyNo(), 'Sin problema. Dunia lo sabe'); const c = cli(ui.yo); c.semana = c.semana.filter(x => x.fecha !== D.hoy.iso); aviso({ id: c.id, tipo: 'informe', t: `${c.nombre} no ha podido hacer la sesión de hoy`, s: 'Ha avisado desde su área', acc: 'Ver informe' }); di('Sin problema. Dunia lo sabe'); pinta(); },
     para: () => { ui.para = !ui.para; pinta(); },
     modalidad: b => { const s = D.servicios[+b.dataset.i]; s[b.dataset.m] = s[b.dataset.m] ? 0 : 1; if (N) return guarda(() => N.modalidad(s)); pinta(`[data-m="${b.dataset.m}"][data-i="${b.dataset.i}"]`); },
     video: () => { di('Aquí se abre la videollamada'); pinta(); },
     'cambia-cita': () => { if (N) { const c = cli(ui.yo); return guarda(() => N.mensaje(c, `¿Podemos cambiar la sesión del ${c.proxima.dia.toLowerCase()} a las ${c.proxima.hora}?`), 'Se lo he preguntado a Dunia', 'mensajes'); } di('Dunia verá que pides otro día'); pinta(); },
-    mueve: b => { const c = cli(ui.yo), n = +b.dataset.d, l = [n + 1, n + 2, n - 1].find(x => x > hoy && x < 8 && !c.dias.includes(x)); if (l && N) return guarda(() => N.moverDias(c.dias.filter(x => x !== n).concat(l).sort()), `Pasada al ${DIAS[l - 1]}`); if (l) { c.dias = c.dias.filter(x => x !== n).concat(l).sort(); di(`Pasada al ${DIAS[l - 1]}`); } else di('No queda otro día libre esta semana'); pinta(); },
+    mueve: b => { const c = cli(ui.yo), r = c.semana.find(x => x.id === b.dataset.id), l0 = lunesDe(D.hoy.iso), libres = DIAS.map((_, i) => suma(l0, i)).filter(f => f >= D.hoy.iso && f !== r.fecha && !c.semana.some(x => x.fecha === f)), f = libres.find(x => x > r.fecha) || libres.at(-1);
+      if (!f) { di('No queda otro día libre esta semana', 1); return pinta(); } const bien = `Pasada al ${DIAS[nDia(f) - 1]}`; if (N) return guarda(() => N.mueve(r.id, f), bien); r.fecha = f; c.semana.sort((x, y) => x.fecha.localeCompare(y.fecha)); di(bien); pinta(); },
+    adelanta: b => { ui.para = false; ui.ses = null; ui.inf = null; if (N) return guarda(() => N.mueve(b.dataset.id, D.hoy.iso), '', 'sesion'); cli(ui.yo).semana.find(x => x.id === b.dataset.id).fecha = D.hoy.iso; ve('sesion'); },
     'sube-informe': async () => { if (N) { const a = await eligeArchivo(); return a && guarda(() => N.subir(a), 'Informe enviado a Dunia'); } const c = cli(ui.yo); c.medico = { ok: 2, t: 'Informe recibido, pendiente de revisar' }; aviso({ id: c.id, tipo: 'medico', t: `${c.nombre} ha subido su informe médico`, s: 'Revísalo para activar el plan', acc: 'Ver ficha' }); di('Informe enviado a Dunia'); pinta(); },
     'copia-datos': () => { if (N) return guarda(async () => { const u = URL.createObjectURL(new Blob([JSON.stringify(await N.copia(), null, 2)], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = 'mis-datos-womray.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'Copia descargada'); di('Recibirás la copia en tu correo'); pinta(); },
     'borra-datos': () => { ui.baja = !ui.baja; pinta(); },
@@ -390,7 +410,12 @@
     base: b => { const p = ui.edit.plan[+b.dataset.i]; p.base = b.dataset.b; delete p.fig; pinta(`[data-b="${b.dataset.b}"][data-i="${b.dataset.i}"]`); },
     mas: b => { const p = ui.edit.plan[+b.dataset.i]; p.series = Math.min(8, p.series + 1); pinta(`[data-a=mas][data-i="${b.dataset.i}"]`); },
     menos: b => { const p = ui.edit.plan[+b.dataset.i]; p.series = Math.max(1, p.series - 1); pinta(`[data-a=menos][data-i="${b.dataset.i}"]`); },
-    envia: () => { const c = cli(ui.ver), E = ui.edit; if (E.plan.some(p => /látex/.test(alerta(c, p)))) { di('No se puede enviar: falta material sin látex', 1); return pinta(); } if (N) { const p = { sesion: E.sesion.trim() || 'Sesión', plan: E.plan, nota: E.nota.trim() || 'He actualizado tu sesión.', frase: E.frase.trim().slice(0, 240), dias: c.dias.length ? c.dias : [1, 3, 5], minutos: Math.min(240, Math.round(E.plan.reduce((s, q) => s + q.series * (40 + (+q.des || 0)), 0) / 60) + 5) }; return guarda(async () => { await N.plan(c, p); ui.edit = null; ui.tab = 'plan'; }, `Sesión enviada a ${c.lleva || c.nombre}`, 'd-cliente'); } c.plan = E.plan; c.sesion = E.sesion; c.minutos = Math.round(E.plan.reduce((s, p) => s + p.series * (40 + (+p.des || 0)), 0) / 60) + 5; if (!c.dias.length) c.dias = [3, 5]; c.notaPlan = E.nota || 'He actualizado tu sesión.'; c.frase = E.frase.trim(); c.mensajes.push({ d: 1, t: c.notaPlan, h: ahora() }); D.avisos = D.avisos.filter(a => a.id !== c.id); ui.edit = null; ui.tab = 'plan'; di(`Sesión enviada a ${c.lleva || c.nombre}`); ve('d-cliente'); },
+    envia: () => { const c = cli(ui.ver), E = ui.edit, quien = c.lleva || c.nombre; if (E.plan.some(p => /látex/.test(alerta(c, p)))) { di('No se puede enviar: falta material sin látex', 1); return pinta(); }
+      if (!E.dias.length) { if (X.dias) { di('Elige al menos un día', 1); return pinta(); } E.dias = [D.hoy.iso]; }
+      const p = { sesion: E.sesion.trim() || 'Sesión', plan: E.plan, nota: E.nota.trim(), frase: E.frase.trim().slice(0, 240), minutos: Math.min(240, Math.round(E.plan.reduce((s, q) => s + q.series * (40 + (+q.des || 0)), 0) / 60) + 5) }, a = E.vuelve;
+      if (N) return guarda(async () => { await N.programar(c, E.dias, p); ui.edit = null; ui.tab = 'plan'; }, `Sesión enviada a ${quien}`, a);
+      Object.assign(c, { plan: p.plan, sesion: p.sesion, minutos: p.minutos, notaPlan: p.nota, frase: p.frase, planUid: `p-${Date.now()}` }); c.semana = c.semana.filter(x => !E.dias.includes(x.fecha)).concat(E.dias.map(f => ({ id: `n-${c.id}-${f}`, fecha: f, uid: c.planUid, nombre: p.sesion, plan: p.plan, nota: p.nota, frase: p.frase, minutos: p.minutos, hecho: false }))).sort((x, y) => x.fecha.localeCompare(y.fecha)); D.mes = null;
+      if (p.nota) c.mensajes.push({ d: 1, t: p.nota, h: ahora(), ts: new Date().toISOString() }); D.avisos = D.avisos.filter(x => x.id !== c.id); ui.edit = null; ui.tab = 'plan'; di(`Sesión enviada a ${quien}`); ve(a); },
     copia: b => { const ok = () => { di('Copiado'); pinta(); }; navigator.clipboard?.writeText(b.dataset.t).then(ok, () => { di('No se pudo copiar. Selecciónalo a mano'); pinta(); }) ?? ok(); },
   };
   /* día y hora de Madrid, a fecha exacta */
@@ -418,11 +443,11 @@
       if (N) { const pq = preguntas(a), siN = pq.filter((_, i) => a.resp['p' + i] === 'si'); return guarda(async () => { const f = await N.alta(a, { quien: a.quien, nombre: a.nombre, apellidos: a.apellidos, persona: a.persona, nacimiento: a.nac, telefono: a.tel, municipio: a.muni, emergencia: a.emer, modo: a.modo, circunstancias: a.circ, material: a.mat || [], si: siN.map(limpia), alarma: siN.some(q => q.endsWith('*')), latex: siN.some(q => /látex/.test(q)), informe, otros: a.otros, p1: a.p1, p2: a.p2, p3: a.p3, p4: a.p4 }, informe && !a.luego ? a.fichero : null); ui.yo = D.clientes[0].id; ui.alta = null; if (f) throw new Error('Tu cuenta está creada, pero el informe no se ha subido. Súbelo desde tu ficha.'); }, '', 'alta-lista'); }
       let id; do id = String(1000 + Math.floor(Math.random() * 9000)); while (cli(id)); const pr = preguntas(a), si = pr.filter((_, i) => a.resp['p' + i] === 'si').map(limpia), rojo = pr.some((q, i) => q.endsWith('*') && a.resp['p' + i] === 'si');
       const otra = a.quien === 'otra', nom = otra ? a.persona || 'Sin nombre' : a.nombre;
-      D.clientes.push({ id, nombre: nom, apellidos: otra ? '' : a.apellidos, lleva: otra ? a.nombre : undefined, simple: otra || undefined, silla: a.circ.includes('Silla de ruedas') || undefined, sits: a.sits, sit: D.principal(a.sits), detalle: a.circ.length ? a.circ.join(', ') : 'Alta de hoy', modo: a.modo, rojo, medico: !informe ? { ok: 2, t: 'Cuestionario sin alertas, pendiente de revisar' } : a.archivo ? { ok: 2, t: 'Informe recibido, pendiente de revisar' } : { ok: 0, t: 'Falta el informe médico' }, cuenta: [!informe ? 'Cuestionario pendiente de revisar.' : a.archivo ? 'Informe médico pendiente de revisar.' : 'No puede empezar hasta que suba el informe médico.', ...a.circ, ...(si.some(q => /látex/.test(q)) ? ['Alergia al látex: solo material sin látex.'] : []), ...(a.otros ? [a.otros] : [])], resp: si, proxima: null, notaPlan: '', sesion: '', minutos: 0, dias: [], hechos: [], plan: [], informes: [], mensajes: [], pelo: '' });
+      D.clientes.push({ id, nombre: nom, apellidos: otra ? '' : a.apellidos, lleva: otra ? a.nombre : undefined, simple: otra || undefined, silla: a.circ.includes('Silla de ruedas') || undefined, sits: a.sits, sit: D.principal(a.sits), detalle: a.circ.length ? a.circ.join(', ') : 'Alta de hoy', modo: a.modo, rojo, medico: !informe ? { ok: 2, t: 'Cuestionario sin alertas, pendiente de revisar' } : a.archivo ? { ok: 2, t: 'Informe recibido, pendiente de revisar' } : { ok: 0, t: 'Falta el informe médico' }, cuenta: [!informe ? 'Cuestionario pendiente de revisar.' : a.archivo ? 'Informe médico pendiente de revisar.' : 'No puede empezar hasta que suba el informe médico.', ...a.circ, ...(si.some(q => /látex/.test(q)) ? ['Alergia al látex: solo material sin látex.'] : []), ...(a.otros ? [a.otros] : [])], resp: si, proxima: null, notaPlan: '', sesion: '', minutos: 0, semana: [], planUid: '', plan: [], informes: [], mensajes: [], pelo: '' });
       const k = D.codigos.find(x => x.c === a.cod); if (k) { k.e = 'Usado'; k.id = id; }
       aviso({ id, tipo: 'nuevo', t: `${nom} ha terminado su alta`, s: rojo ? 'Ha marcado una señal de alarma. Llámale antes de nada' : si.length ? `${si.length} ${si.length === 1 ? 'respuesta' : 'respuestas'} de salud que revisar` : 'Cuestionario de salud sin alertas', acc: 'Ver ficha' });
       ui.yo = id; ui.alta = null; ve('alta-lista'); },
-    informe: d => { const c = cli(ui.yo), r = { f: D.hoy.corta, e: +d.get('e'), m: +d.get('m'), z: d.get('z') || '', n: d.get('n'), en: ui.ses && Object.keys(ui.ses.mol)[0] !== undefined ? D.ejercicios[c.plan[Object.keys(ui.ses.mol)[0]].ej].n : '', s: d.get('s') }; if (N) return guarda(async () => { await N.informe(r); ui.ses = null; ui.inf = null; }, 'Enviado. Dunia ya lo tiene', 'informes'); c.informes.push(r); if (!c.hechos.includes(hoy)) c.hechos.push(hoy); if (!c.dias.includes(hoy)) c.dias.push(hoy);
+    informe: d => { const c = cli(ui.yo), r = { f: D.hoy.corta, e: +d.get('e'), m: +d.get('m'), z: d.get('z') || '', n: d.get('n'), en: ui.ses && Object.keys(ui.ses.mol)[0] !== undefined ? D.ejercicios[act().plan[Object.keys(ui.ses.mol)[0]].ej].n : '', s: d.get('s') }; if (N) return guarda(async () => { await N.informe(r); ui.ses = null; ui.inf = null; }, 'Enviado. Dunia ya lo tiene', 'informes'); c.informes.push(r); { const t = c.semana.find(x => x.fecha === D.hoy.iso); if (t) t.hecho = true; D.mes = null; }
       aviso(r.m >= 2 ? { id: c.id, tipo: 'molestia', t: `${c.nombre} marcó molestia ${r.m}${r.z ? ` en ${r.z.toLowerCase()}` : ''}`, s: r.n || 'Informe de hoy', acc: 'Ajustar sesión' } : { id: c.id, tipo: 'informe', t: `${c.nombre} ha enviado su informe`, s: `Esfuerzo ${r.e}, sin molestias`, acc: 'Ver informe' });
       ui.ses = null; ui.inf = null; di('Enviado. Dunia ya lo tiene'); ve('informes'); },
     msg: (d, f) => { const c = f.dataset.d === '1' ? cli(ui.ver) : cli(ui.yo); const vacia = () => { const i = raiz.querySelector('#msg'); if (i) i.value = ''; }; if (N) return d.get('msg').trim() && guarda(async () => { await N.mensaje(c, d.get('msg').trim().slice(0, 2000)); vacia(); }).then(() => raiz.querySelector('#msg')?.focus({ preventScroll: true })); c.mensajes.push({ d: +f.dataset.d, t: d.get('msg'), h: ahora(), ts: new Date().toISOString() }); if (f.dataset.d === '1') c.nuevos = (c.nuevos || 0) + 1; else if (!D.sinLeer.includes(c.id)) D.sinLeer.push(c.id); vacia(); pinta('#msg'); },
@@ -431,6 +456,7 @@
 
   /* lo que ya está escrito al crear un código no se pierde si la pantalla se vuelve a dibujar */
   const leeNc = () => { const f = raiz.querySelector('[data-f=nuevo-codigo]'); if (f) { const q = new FormData(f); ui.nc = { para: q.get('nc-n'), tipo: q.get('tipo') || 'cliente', sits: q.getAll('sit') }; } };
+  if (window.WR_PROGRAMA) window.WR_PROGRAMA({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, cabecera, guarda, pinta, ve, di, DIAS, suma, nDia, lunesDe, fch, diaLargo, nuevaEd, estado });
   if (N && window.WR_ADMIN) window.WR_ADMIN({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num, tag, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo, WEB });
 
   raiz.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b); });
