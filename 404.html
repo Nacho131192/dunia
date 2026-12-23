@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dirección no encontrada · Wom_Ray</title>
+<script>
+// Al copiar un enlace de un chat se cuelan a veces asteriscos, puntos o comillas al final.
+// Si es eso, se limpia y se va a la página buena.
+(function () {
+  var ruta;
+  try { ruta = decodeURIComponent(location.pathname); } catch (e) { return; }
+  var limpia = ruta.replace(/[\s*_.,;:!?'"`´<>()\[\]«»“”‘’…]+$/, '');
+  if (limpia !== ruta && /^\/dunia(\/|$)/.test(limpia)) location.replace(encodeURI(limpia) + location.search + location.hash);
+})();
+</script>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; align-content: center; gap: 20px; padding: 32px; box-sizing: border-box; background: #f4b93a; color: #22124a; font: 18px/1.5 system-ui, sans-serif; }
+h1 { margin: 0; font-size: clamp(28px, 6vw, 44px); line-height: 1.1; }
+p { margin: 0; max-width: 34em; }
+a { justify-self: start; background: #2b2a94; color: #fff; padding: 13px 22px; font-weight: 700; text-decoration: none; }
+a:focus-visible { outline: 3px solid #22124a; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<h1>Esta dirección no existe</h1>
+<p>Puede que el enlace se haya copiado mal. Desde aquí llegas a la web.</p>
+<a href="/dunia/">Ir a Wom_Ray</a>
+</body>
+</html>
