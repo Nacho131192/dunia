@@ -33,7 +33,8 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num,
 
   function pendiente() {
     const w = d.web, l = [], ej = D.clientes.filter(c => c.ejemplo).length, jefas = d.cuentas.filter(c => c.rol === 'entrenadora'), falta = [];
-    if (D.avisos.length) l.push([`${D.avisos.length} ${D.avisos.length === 1 ? 'aviso' : 'avisos'} de clientes sin atender`, 'Informes, altas y mensajes que esperan respuesta', '#d-hoy', 'Ver']);
+    if (D.avisos.length) l.push([`${D.avisos.length} ${D.avisos.length === 1 ? 'aviso' : 'avisos'} de clientes sin atender`, 'Informes, altas y fichas que esperan respuesta', '#d-hoy', 'Ver']);
+    if (D.sinLeer.length) l.push([`${D.sinLeer.length} ${D.sinLeer.length === 1 ? 'conversación' : 'conversaciones'} sin leer`, 'Mensajes de clientes que nadie ha contestado', '#d-mensajes', 'Ver']);
     if (!jefas.length) { const k = D.codigos.find(x => x.tipo === 'entrenadora' && x.e === 'Sin usar'); l.push(['Dunia todavía no tiene cuenta', k ? `Su código está sin usar y caduca el ${k.caduca}` : 'Créale un código de entrenadora', '#d-codigos', 'Ver códigos']); }
     if (!w['precio.plan'] || !w['precio.directo']) falta.push('los precios');
     if (!w.tel) falta.push('el teléfono');
