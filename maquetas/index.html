@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maquetas de Wom_Ray</title>
+<title>Wom_Ray, propuestas de diseño</title>
 <meta name="claude:search" content="Presentación de la maqueta navegable de una web de entrenamiento para embarazadas y entrenamiento funcional y personal, con las tres propuestas de las que sale. Permite cambiar entre alternativas, pantallas y tamaño, y resume el análisis de 50 webs del sector.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,12 +38,12 @@ details{border-top:1px solid var(--l);margin-top:34px}summary{cursor:pointer;fon
 </style>
 </head>
 <body>
-<header><h1>Wom_Ray, versión definitiva de la maqueta</h1><p>Embarazadas y entrenamiento funcional y personal, con lo mejor de las tres propuestas. Se recorre entera: web, alta con código, área de cliente y panel de Dunia. Si envías un informe como Marta, lo verás en el panel. Nombres y datos son inventados.</p><p class="real"><a href="definitiva/area.html#entrar">Entrar con una cuenta de verdad</a> <a href="definitiva/area.html#codigo">Crear una cuenta con código</a></p></header>
+<header><h1>Wom_Ray, propuestas de diseño</h1><p>Página de trabajo para comparar la versión elegida con las tres propuestas de las que sale. Nombres y datos son inventados.</p><p class="real"><a href="../index.html">Ir a la web de Dunia</a></p></header>
 <div class="mandos">
   <div class="g" data-g="op" role="group" aria-label="Versión"><button data-v="definitiva">Definitiva</button><button data-v="a-pista">A</button><button data-v="b-programa">B</button><button data-v="c-patio">C</button></div>
   <div class="g" data-g="pan" role="group" aria-label="Pantalla"><button data-v="index.html">Web</button><button data-v="area.html#codigo">Alta con código</button><button data-v="area.html#hoy">Área de cliente</button><button data-v="area.html#d-hoy">Panel de Dunia</button></div>
   <div class="g" data-g="tam" role="group" aria-label="Tamaño"><button data-v="orde">Ordenador</button><button data-v="movil">Móvil</button></div>
-  <a id="abre" href="definitiva/index.html">Abrir en grande</a>
+  <a id="abre" href="../index.html">Abrir en grande</a>
 </div>
 <div class="visor"><div class="caja"><iframe id="vi" title="Maqueta elegida"></iframe></div></div>
 
@@ -79,7 +79,7 @@ details{border-top:1px solid var(--l);margin-top:34px}summary{cursor:pointer;fon
   </ol>
 </section>
 
-<script src="comun/webs50.js"></script>
+<script src="webs50.js"></script>
 <script>
 {
   const $ = s => document.querySelector(s), est = { op: 'definitiva', pan: 'index.html', tam: innerWidth < 760 ? 'movil' : 'orde' }, vi = $('#vi'), caja = $('.caja'), visor = $('.visor');
@@ -91,7 +91,7 @@ details{border-top:1px solid var(--l);margin-top:34px}summary{cursor:pointer;fon
   };
   const pon = carga => {
     document.querySelectorAll('.g').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === est[g.dataset.g])));
-    const u = `${est.op}/${est.op === 'definitiva' ? est.pan.replace('area.html', 'demo.html') : est.pan}`; $('#abre').href = u; mide();
+    const u = est.op === 'definitiva' ? '../' + est.pan.replace('area.html', 'demo.html') : `${est.op}/${est.pan}`; $('#abre').href = u; mide();
     if (carga) { const n = document.createElement('iframe'); n.id = 'vi'; n.title = 'Maqueta elegida'; n.src = u; const v = $('#vi'); n.style.cssText = v.style.cssText; v.replaceWith(n); }
   };
   document.querySelectorAll('.g').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; est[g.dataset.g] = b.dataset.v; pon(g.dataset.g !== 'tam'); if (g.dataset.g === 'tam') Object.assign($('#vi').style, { width: vi.style.width, height: vi.style.height, transform: vi.style.transform }); }));

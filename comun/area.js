@@ -85,7 +85,7 @@
       <label class="campo codigo" for="al-cod"><span>Código</span><input id="al-cod" name="cod" value="${e(ui.alta.cod)}" placeholder="${N ? 'WR-000000' : 'WR-0000'}" maxlength="27" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="cod-e"></label>
       <p class="error" id="cod-e" role="alert">${e(ui.alta.error)}</p>
       <button class="bot">Continuar</button>
-      <p class="nota">${N ? '' : `En esta maqueta funciona <button type="button" class="enl" data-a="pon-codigo">${D.codigos.find(c => c.e === 'Sin usar')?.c || 'crea uno en el panel de Dunia'}</button>. `}¿No tienes código? <a href="index.html#contacto">Pide una primera llamada</a>.</p></form>`),
+      <p class="nota">${N ? '' : `En esta demostración funciona <button type="button" class="enl" data-a="pon-codigo">${D.codigos.find(c => c.e === 'Sin usar')?.c || 'crea uno en el panel de Dunia'}</button>. `}¿No tienes código? <a href="index.html#contacto">Pide una primera llamada</a>.</p></form>`),
 
     'alta-cuenta': () => { const a = ui.alta; return alta('alta-cuenta', `<form data-f="alta-cuenta"><h1>Hola${a.para ? `, ${e(a.para)}` : ''}. Crea tu cuenta</h1>
       ${a.tipo === 'entrenadora' ? '<p>Es una cuenta de entrenadora: verás el panel con todos los clientes.</p>' : `<fieldset><legend>¿Quién va a usar esta cuenta?</legend><div class="ops">${opcion('quien', 'yo', 'Yo, que soy quien entrena', a.quien === 'yo')}${opcion('quien', 'otra', 'Acompaño a otra persona', a.quien === 'otra')}</div></fieldset>`}
@@ -261,7 +261,7 @@
   function demo(v) {
     if (N) return '<div class="demo"><span>Versión de prueba. Por ahora, no escribas datos de salud reales.</span></div>';
     const esD = v.startsWith('d-'), nuevo = cli(ui.yo) && !DEMO.some(d => d[0] === ui.yo) ? [[ui.yo, `${cli(ui.yo).nombre}, recién llegada`]] : [];
-    return `<div class="demo"><span>Maqueta con datos inventados</span><label for="ver-como">Ver como</label><select id="ver-como">${[...nuevo, ...DEMO].map(([k, t]) => `<option value="${k}" ${(esD ? k === 'dunia' : k === ui.yo) ? 'selected' : ''}>${t}</option>`).join('')}<option value="alta" ${/^(alta|codigo|entrar)/.test(v) ? 'selected' : ''}>Alguien que se registra</option></select></div>`;
+    return `<div class="demo"><span>Demostración con datos inventados</span><label for="ver-como">Ver como</label><select id="ver-como">${[...nuevo, ...DEMO].map(([k, t]) => `<option value="${k}" ${(esD ? k === 'dunia' : k === ui.yo) ? 'selected' : ''}>${t}</option>`).join('')}<option value="alta" ${/^(alta|codigo|entrar)/.test(v) ? 'selected' : ''}>Alguien que se registra</option></select></div>`;
   }
   let ultima = '';
   function pinta(foco) {
