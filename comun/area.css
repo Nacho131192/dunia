@@ -298,7 +298,7 @@ td small,th small{display:block;font-weight:400}td a{font-weight:700}tbody tr:ho
   [data-tema=pista]{--barra:#0f5b46;--barrat:#fff}
   [data-tema] .cab nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:62px;padding:6px 2px;font-size:.8125rem;text-align:center;position:relative}
   [data-tema=patio] .cab nav [aria-current]{background:var(--figf)}
-  [data-tema] .cab .cuenta{position:absolute;top:4px;right:18%}
+  [data-tema] .cab .cuenta{position:absolute;top:3px;right:auto;left:calc(50% + 5px)}
   [data-tema] .quien{text-align:right}
   .toca .escena{height:clamp(170px,30vh,280px);padding-top:16px}
   .brindis{bottom:86px}.stop{bottom:62px}.stop .bot.p{width:100%}
