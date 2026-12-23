@@ -485,7 +485,6 @@
   if (!N) return pinta();
   const pre = new URLSearchParams(location.search).get('c');
   raiz.innerHTML = '<p class="cargando" role="status">Abriendo…</p>';
-  const tarda = setTimeout(() => { raiz.innerHTML = '<div class="cargando" role="alert"><p>Está tardando más de lo normal.</p><p><button class="bot" onclick="location.reload()">Probar otra vez</button></p></div>'; }, 8000);
-  N.carga().catch(() => { ui.fallo = 'No hay conexión con el servidor. Recarga la página en un momento.'; }).then(() => { clearTimeout(tarda); if (pre && !N.estado.rol) ui.alta = { ...altaBase(), cod: pre.toUpperCase().slice(0, 27) }; vista = Date.now(); pinta(); });
+  N.carga().catch(() => { ui.fallo = 'No hay conexión con el servidor. Recarga la página en un momento.'; }).then(() => { if (pre && !N.estado.rol) ui.alta = { ...altaBase(), cod: pre.toUpperCase().slice(0, 27) }; vista = Date.now(); pinta(); });
   setInterval(() => refresca(ui.chatDe ? 7000 : 18000), 4000); addEventListener('focus', () => refresca(3000));
 })();

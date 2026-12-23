@@ -46,20 +46,22 @@ window.NUBE = (() => {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { E.rol = null; D.clientes = []; return null; }
     E.uid = session.user.id;
-    const p = comprueba(await sb.from('perfiles').select('rol,nombre,bloqueado').eq('id', E.uid).maybeSingle());
-    E.bloqueada = !!(p && p.bloqueado);
-    if (!p || p.bloqueado) { await sb.auth.signOut(); E.rol = null; return null; }
-    E.rol = p.rol; E.nombre = p.nombre;
-    const jefa = p.rol !== 'cliente', ayer = new Date(Date.now() - 3 * 36e5).toISOString();
-    const [cl, fi, pl, inf, me, ci, se, ej] = await T(
+    const ayer = new Date(Date.now() - 3 * 36e5).toISOString();
+    /* todo lo que no depende de otra respuesta se pide a la vez */
+    const [p, prog, vi, cl, fi, pl, inf, me, ci, se, ej] = await T(
+      sb.from('perfiles').select('rol,nombre,bloqueado').eq('id', E.uid).maybeSingle(),
+      sb.from('programa').select(ENTRENO).gte('fecha', dia(D.hoy.lunes)).lte('fecha', dia(new Date(+D.hoy.lunes + 6 * 864e5))).order('fecha'),
+      sb.from('lecturas').select('visto').maybeSingle(),
       sb.from('clientes').select('*').order('creado', { ascending: false }), sb.from('fichas').select('*'),
       sb.from('planes').select('*').order('creado', { ascending: false }).limit(400), sb.from('informes').select('*').order('creado', { ascending: false }).limit(600),
       sb.from('mensajes').select('*').order('creado', { ascending: false }).limit(600), sb.from('citas').select('*').gte('cuando', ayer).order('cuando').limit(200),
       sb.from('servicios').select('*').order('orden'), sb.from('ejercicios').select('*').order('nombre'));
+    E.bloqueada = !!(p && p.bloqueado);
+    if (!p || p.bloqueado) { await sb.auth.signOut(); E.rol = null; return null; }
+    E.rol = p.rol; E.nombre = p.nombre;
+    const jefa = p.rol !== 'cliente';
     D.ejercicios = { ...BASE };
     for (const x of ej) { const b = BASE[x.dibujo] || BASE.remo; D.ejercicios[x.clave] = { ...b, fig: b.fig || (BASE[x.dibujo] ? x.dibujo : 'remo'), n: x.nombre, zona: x.zona, bases: x.bases, pasos: x.pasos, dibujo: x.dibujo, oculto: !x.visible, propio: !BASE[x.clave] }; }
-    /* entrenamientos con fecha: los de esta semana para todos, y el mes abierto en el calendario */
-    const prog = comprueba(await sb.from('programa').select(ENTRENO).gte('fecha', dia(D.hoy.lunes)).lte('fecha', dia(new Date(+D.hoy.lunes + 6 * 864e5))).order('fecha'));
     D.situaciones = Object.fromEntries(se.map(x => [x.servicio, x.nombre]));
     const lun = dia(D.hoy.lunes);
     D.clientes = cl.map(c => {
@@ -81,18 +83,16 @@ window.NUBE = (() => {
     const num = u => (cl.find(c => c.id === u) || {}).numero;
     D.agenda = ci.filter(x => dia(x.cuando) === dia(new Date()) && num(x.cliente_id)).map(x => ({ h: hora(x.cuando), id: num(x.cliente_id), t: x.titulo, enlace: x.enlace, hecho: new Date(x.cuando).getTime() + 36e5 < Date.now() ? 1 : 0 }));
     D.avisos = []; D.codigos = []; D.llamadas = []; D.sinLeer = []; D.nuevos = 0;
-    if (!jefa) { const v = comprueba(await sb.from('lecturas').select('visto').maybeSingle()); D.nuevos = me.filter(x => x.de === 'entrenadora' && (!v || new Date(x.creado) > new Date(v.visto))).length; }
+    if (!jefa) D.nuevos = me.filter(x => x.de === 'entrenadora' && (!vi || new Date(x.creado) > new Date(vi.visto))).length;
     if (jefa) {
-      const [av, co, ll] = await T(sb.from('avisos').select('*').is('atendido', null).order('creado', { ascending: false }).limit(60), sb.from('codigos').select('*').order('creado', { ascending: false }).limit(30), sb.from('llamadas').select('*').eq('estado', 'pendiente').gte('cuando', ayer).order('cuando').limit(40));
+      const [av, co, ll, gu] = await Promise.all([T(sb.from('avisos').select('*').is('atendido', null).order('creado', { ascending: false }).limit(60), sb.from('codigos').select('*').order('creado', { ascending: false }).limit(30), sb.from('llamadas').select('*').eq('estado', 'pendiente').gte('cuando', ayer).order('cuando').limit(40), sb.from('guardados').select('*').order('nombre')), mes && cargaMes(), E.rol === 'admin' && cargaAdmin(inf, me)]).then(r => r[0]);
       const acc = { molestia: 'Ajustar sesión', facil: 'Ajustar sesión', medico: 'Ver ficha', nuevo: 'Ver ficha', informe: 'Ver informe', mensaje: 'Contestar', ausencia: 'Visto', baja: 'Visto' };
+      D.guardados = gu.map(g => ({ id: g.id, tipo: g.tipo, eti: g.etiqueta, nombre: g.nombre, plan: g.ejercicios, frase: g.frase, minutos: g.minutos, usos: [...new Set(pl.filter(p => p.guardado_id === g.id).map(p => num(p.cliente_id)).filter(Boolean))] }));
       D.sinLeer = [...new Set(av.filter(a => a.tipo === 'mensaje').map(a => num(a.cliente_id)).filter(Boolean))];
       D.avisos = av.filter(a => a.tipo !== 'mensaje' && num(a.cliente_id)).map(a => ({ uid: a.id, id: num(a.cliente_id), tipo: a.tipo, t: a.titulo, s: a.detalle, acc: acc[a.tipo] }));
       D.codigos = co.map(k => ({ c: k.codigo, para: k.para, sits: k.servicios, tipo: k.tipo, caduca: fmt(k.caduca, { day: 'numeric', month: 'long' }), f: dia(k.creado) === dia(new Date()) ? 'Creado hoy' : `Creado el ${fmt(k.creado, { day: 'numeric', month: 'long' })}`, e: k.usado ? 'Usado' : new Date(k.caduca) < new Date() ? 'Caducado' : 'Sin usar', id: num(k.cliente_id) }));
       D.llamadas = ll.map(x => ({ id: x.id, nombre: x.nombre, tel: x.telefono, dia: cuando(x.cuando), hora: hora(x.cuando) }));
     }
-    if (jefa) D.guardados = comprueba(await sb.from('guardados').select('*').order('nombre')).map(g => ({ id: g.id, tipo: g.tipo, eti: g.etiqueta, nombre: g.nombre, plan: g.ejercicios, frase: g.frase, minutos: g.minutos, usos: [...new Set(pl.filter(p => p.guardado_id === g.id).map(p => num(p.cliente_id)).filter(Boolean))] }));
-    if (jefa && mes) await cargaMes();
-    if (E.rol === 'admin') await cargaAdmin(inf, me);
     return E.rol;
   }
 
