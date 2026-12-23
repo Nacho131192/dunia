@@ -21,7 +21,14 @@ El enlace abre la web de Dunia. Arriba, «Entrar» y «Tengo un código» llevan
 
 Los textos, los precios, las horas de llamada y la foto de Dunia se cambian desde el panel de administración, en «Web». Lo que está vacío no sale en la página.
 
-Las fotos de la web son provisionales, de [Pexels](https://www.pexels.com/es-es/license/), y se cargan desde allí.
+Las fotos están en `fotos/`, cada una en varios tamaños. Son gratuitas, de [Pexels](https://www.pexels.com/es-es/license/): su licencia deja usarlas y modificarlas sin citar la fuente, pero no dar a entender que quien sale recomienda el servicio. Son modelos, no clientas.
+
+| Foto | Original |
+|---|---|
+| `equilibrio` | https://www.pexels.com/photo/7155394/ |
+| `pelota` | https://www.pexels.com/photo/7155536/ |
+| `zancada` | https://www.pexels.com/photo/8032831/ |
+| `portatil` | https://www.pexels.com/photo/7155110/ |
 
 La carpeta `web/` guarda propuestas anteriores y no se publica.
 
