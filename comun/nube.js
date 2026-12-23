@@ -90,6 +90,7 @@ window.NUBE = (() => {
       D.codigos = co.map(k => ({ c: k.codigo, para: k.para, sits: k.servicios, tipo: k.tipo, caduca: fmt(k.caduca, { day: 'numeric', month: 'long' }), f: dia(k.creado) === dia(new Date()) ? 'Creado hoy' : `Creado el ${fmt(k.creado, { day: 'numeric', month: 'long' })}`, e: k.usado ? 'Usado' : new Date(k.caduca) < new Date() ? 'Caducado' : 'Sin usar', id: num(k.cliente_id) }));
       D.llamadas = ll.map(x => ({ id: x.id, nombre: x.nombre, tel: x.telefono, dia: cuando(x.cuando), hora: hora(x.cuando) }));
     }
+    if (jefa) D.guardados = comprueba(await sb.from('guardados').select('*').order('nombre')).map(g => ({ id: g.id, tipo: g.tipo, eti: g.etiqueta, nombre: g.nombre, plan: g.ejercicios, frase: g.frase, minutos: g.minutos, usos: [...new Set(pl.filter(p => p.guardado_id === g.id).map(p => num(p.cliente_id)).filter(Boolean))] }));
     if (jefa && mes) await cargaMes();
     if (E.rol === 'admin') await cargaAdmin(inf, me);
     return E.rol;
@@ -133,7 +134,7 @@ window.NUBE = (() => {
       const { error } = await sb.auth.updateUser({ password: nueva });
       if (error) throw new Error(error.code === 'same_password' ? 'Es la misma que ya tenías. Escribe otra.' : error.code === 'weak_password' ? ERR.clave : /reauth|session/i.test(error.code || '') ? 'Sal, vuelve a entrar y cámbiala entonces.' : /fetch/i.test(error.message) ? FALLO.network : 'No se ha podido cambiar. Prueba otra vez en un momento.');
     },
-    async salir() { await sb.auth.signOut(); E.rol = null; D.clientes = []; D.avisos = []; D.codigos = []; D.llamadas = []; D.sinLeer = []; D.nuevos = 0; D.mes = null; mes = null; },
+    async salir() { await sb.auth.signOut(); E.rol = null; D.clientes = []; D.avisos = []; D.codigos = []; D.llamadas = []; D.sinLeer = []; D.nuevos = 0; D.mes = null; mes = null; D.guardados = []; },
     comprobar: codigo => funcion('alta', { accion: 'comprobar', codigo }),
     async alta(a, ficha, archivo) {
       await funcion('alta', { codigo: a.cod, email: a.email, clave: a.pass, ficha });
@@ -160,7 +161,9 @@ window.NUBE = (() => {
     async baja() { await funcion('baja', { confirmo: true }); await sb.auth.signOut({ scope: 'local' }); E.rol = null; D.clientes = []; },
     /* panel */
     async mes(ym, a, z) { mes = { ym, a, z }; await cargaMes(); },
-    async programar(c, fechas, p) { avisa(await sb.rpc('programar', { p_cliente: c.uuid, p_fechas: fechas, p_nombre: p.sesion, p_ejercicios: p.plan, p_nota: p.nota, p_frase: p.frase, p_minutos: p.minutos })); await carga(); },
+    async programar(c, fechas, p) { avisa(await sb.rpc('programar', { p_cliente: c.uuid, p_fechas: fechas, p_nombre: p.sesion, p_ejercicios: p.plan, p_nota: p.nota, p_frase: p.frase, p_minutos: p.minutos, p_guardado: p.guardado || null })); await carga(); },
+    async guarda(id, g) { const x = { tipo: g.tipo, etiqueta: g.eti, nombre: g.nombre, ejercicios: g.plan, frase: g.frase, minutos: g.minutos }; comprueba(await (id ? sb.from('guardados').update(x).eq('id', id) : sb.from('guardados').insert(x))); await carga(); },
+    async borraGuardado(id) { comprueba(await sb.from('guardados').delete().eq('id', id)); await carga(); },
     async quitaEntreno(id) { const r = comprueba(await sb.from('programa').delete().eq('id', id).select('id')); await carga(); if (!r.length) throw new Error(PORQUE.hecho); },
     async valida(c, t, notas) { comprueba(await sb.from('clientes').update({ estado: 'activa', salud_texto: t, notas }).eq('id', c.uuid)); comprueba(await sb.from('avisos').update({ atendido: new Date().toISOString() }).eq('cliente_id', c.uuid).in('tipo', ['nuevo', 'medico']).is('atendido', null)); await carga(); },
     async notas(c, notas) { comprueba(await sb.from('clientes').update({ notas }).eq('id', c.uuid)); await carga(); },
@@ -202,7 +205,7 @@ window.NUBE = (() => {
       async servicio(clave, nombre, informe, activo = true) { const k = avisa(await sb.rpc('guardar_servicio', { p_clave: clave, p_nombre: nombre, p_informe: informe, p_activo: activo })); await carga(); return k; },
       async quitaServicio(clave) { avisa(await sb.rpc('borrar_servicio', { p_clave: clave })); await carga(); },
       async ejercicio(x) { comprueba(await sb.from('ejercicios').upsert(x)); await carga(); },
-      async copia() { const t = ['perfiles', 'clientes', 'fichas', 'planes', 'programa', 'informes', 'mensajes', 'citas', 'avisos', 'codigos', 'llamadas', 'servicios', 'ejercicios', 'web', 'registro'], r = await T(...t.map(x => sb.from(x).select('*').limit(10000))); return { fecha: new Date().toISOString(), cuentas: A.cuentas, ...Object.fromEntries(t.map((x, i) => [x, r[i]])) }; },
+      async copia() { const t = ['perfiles', 'clientes', 'fichas', 'planes', 'programa', 'guardados', 'informes', 'mensajes', 'citas', 'avisos', 'codigos', 'llamadas', 'servicios', 'ejercicios', 'web', 'registro'], r = await T(...t.map(x => sb.from(x).select('*').limit(10000))); return { fecha: new Date().toISOString(), cuentas: A.cuentas, ...Object.fromEntries(t.map((x, i) => [x, r[i]])) }; },
     },
     async borraEjemplos() { comprueba(await sb.from('clientes').delete().eq('ejemplo', true)); await carga(); },
   };

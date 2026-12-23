@@ -13,7 +13,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num,
   addEventListener('hashchange', () => { ui.seg = ''; ui.clv = null; });
 
   /* ---------- resumen ---------- */
-  const QUE = { clientes: 'una ficha', fichas: 'los datos de contacto', planes: 'un entrenamiento', programa: 'un día del calendario', informes: 'un informe', mensajes: 'un mensaje', codigos: 'un código', citas: 'una sesión en directo', servicios: 'un servicio', llamadas: 'una llamada', web: 'un texto de la web', ejercicios: 'un ejercicio', perfiles: 'el papel de una cuenta', cuenta: 'una cuenta' };
+  const QUE = { clientes: 'una ficha', fichas: 'los datos de contacto', planes: 'un entrenamiento', programa: 'un día del calendario', guardados: 'un entrenamiento guardado', informes: 'un informe', mensajes: 'un mensaje', codigos: 'un código', citas: 'una sesión en directo', servicios: 'un servicio', llamadas: 'una llamada', web: 'un texto de la web', ejercicios: 'un ejercicio', perfiles: 'el papel de una cuenta', cuenta: 'una cuenta' };
   const CAMPO = { estado: 'estado', salud_texto: 'visto bueno', notas: 'notas', nombre: 'nombre', apellidos: 'apellidos', detalle: 'circunstancias', modo: 'forma de trabajar', servicios: 'servicios', lleva: 'quién lleva la cuenta', en_silla: 'silla de ruedas', nacimiento: 'nacimiento', telefono: 'teléfono', municipio: 'municipio', emergencia: 'contacto de emergencia', material: 'material', otros: 'otros datos', informe_ruta: 'archivo del informe', dias: 'días', fecha: 'fecha', plan_id: 'entrenamiento', creado: '' };
   const ENVIA = { informes: 1, mensajes: 1, planes: 1 };
   function frase(r) {

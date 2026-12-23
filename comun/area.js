@@ -27,7 +27,7 @@
 
   const ui = { yo: '4817', ver: '5528', tab: 'plan', busca: '', filtro: '', catBusca: '', ses: null, inf: null, alta: null, nuevo: null, aviso: '', edit: null, baja: false, ocupado: false };
   ui.buscaM = ''; D.sinLeer = []; D.nuevos = 0;
-  D.mes = null;
+  D.mes = null; D.guardados = [];
   if (N) { ui.ver = ''; D.clientes = []; D.avisos = []; D.codigos = []; D.agenda = []; D.llamadas = []; }
 
   /* ---------- iconos ---------- */
@@ -60,7 +60,7 @@
 
   function marco(v, cuerpo, dunia) {
     const c = cli(ui.yo), nav = (dunia ? (esA() ? NAV_A : NAV_D) : NAV_C).filter(x => x[0] !== 'd-programa' || window.WR_PROGRAMA);
-    const activa = { 'd-cliente': 'd-clientes', 'd-editor': ui.edit && ui.edit.vuelve !== 'd-cliente' ? 'd-programa' : 'd-clientes', sesion: 'hoy', informe: 'hoy', 'a-ejercicio': 'd-ejercicios', 'a-servicio': 'd-servicios', 'd-chat': 'd-mensajes', 'd-semana': 'd-programa' }[v] || v;
+    const activa = { 'd-cliente': 'd-clientes', 'd-editor': ui.edit && ui.edit.vuelve !== 'd-cliente' ? 'd-programa' : 'd-clientes', sesion: 'hoy', informe: 'hoy', 'a-ejercicio': 'd-ejercicios', 'a-servicio': 'd-servicios', 'd-chat': 'd-mensajes', 'd-semana': 'd-programa', 'd-guardados': 'd-programa' }[v] || v;
     const n = dunia ? { 'd-hoy': [D.avisos.length, 'pendientes'], 'd-mensajes': [D.sinLeer.length, 'sin leer'] } : { mensajes: [N ? D.nuevos : c.nuevos || 0, 'sin leer'] };
     return `<div class="app ${dunia ? `es-dunia${esA() ? ' es-admin' : ''}` : 'es-cliente'}${!dunia && c.simple ? ' es-simple' : ''}">
       <header class="cab">${marca}
@@ -239,20 +239,20 @@
         : t === 'informes' ? (c.informes.length ? grafico(c) + listaInf(c) : '<p class="vacio">Aún no ha enviado ninguno.</p>')
         : t === 'salud' ? `<dl class="fs"><div><dt>${sitsDe(c).length > 1 ? 'Servicios' : 'Servicio'}</dt><dd>${tag(c)}</dd></div><div><dt>Circunstancias</dt><dd>${e(c.detalle)}</dd></div><div><dt>Informe médico</dt><dd>${e(c.medico.t)}</dd></div><div><dt>Cómo trabajáis</dt><dd>${e(c.modo)}</dd></div>${c.lleva ? `<div><dt>Lleva la cuenta</dt><dd>${e(c.lleva)}</dd></div>` : ''}${c.resp ? `<div><dt>Respuestas con un sí</dt><dd>${c.resp.length ? c.resp.map(e).join('<br>') : 'Ninguna'}</dd></div>` : ''}${datosFicha(c)}<div><dt>No olvidar</dt><dd><form data-f="notas" class="fnotas"><label class="oculto" for="nt">Notas, una por línea</label><textarea id="nt" name="nt" rows="4">${e(c.cuenta.join('\n'))}</textarea><button class="bot s">Guardar notas</button></form></dd></div></dl>` : (esA() ? '<p class="nota pri">Lo que escribas aquí le llega firmado por Dunia.</p>' : '') + chat(c, 1)}</div>`, 1); },
 
-    'd-editor': () => { const c = cli(ui.ver); if (!ui.edit || ui.edit.id !== c.id) ui.edit = nuevaEd(c);
+    'd-editor': () => { const c = edC(); if (!c.molde && (!ui.edit || ui.edit.id !== c.id)) ui.edit = nuevaEd(c);
       const E = ui.edit, u = c.informes.at(-1), q = ui.catBusca.toLowerCase();
       return marco('d-editor', `<a class="enl vuelve" href="#${E.vuelve}">${ic('izq')}${E.vuelve === 'd-cliente' ? e(c.nombre) : 'Programaciones'}</a>
-      ${cabecera(E.vuelve === 'd-cliente' ? 'Ajustar sesión' : `Entrenamiento de ${e(c.nombre)}`, `${num(c.id)} ${tag(c)} <span>${e(c.detalle)}</span>`)}
+      ${c.molde ? cabecera(E.gid ? 'Cambiar entrenamiento' : 'Entrenamiento para guardar', 'No es de nadie todavía. Se lo pondrás a quien quieras.') : cabecera(E.vuelve === 'd-cliente' ? 'Ajustar sesión' : `Entrenamiento de ${e(c.nombre)}`, `${num(c.id)} ${tag(c)} <span>${e(c.detalle)}</span>`)}
       <div class="editor"><section class="cat"><h2>Añadir</h2><label class="busca" for="cq">${ic('busca')}<input id="cq" type="search" placeholder="Remo, piernas…" value="${e(ui.catBusca)}" aria-label="Buscar ejercicio"></label>
         <ul>${Object.entries(D.ejercicios).filter(([, x]) => !x.oculto && (!q || `${x.n} ${x.zona}`.toLowerCase().includes(q))).map(([k, x]) => `<li><button data-a="anade" data-e="${k}">${fig(k, x.bases[0], null, 'data-fija')}<span><strong>${e(x.n)}</strong><small>${e(x.zona)}</small></span>${ic('mas')}</button></li>`).join('')}</ul></section>
-      <section class="hoja"><label class="campo ancho" for="ed-n"><span>Nombre de la sesión</span><input id="ed-n" value="${e(E.sesion)}"></label>
+      <section class="hoja">${!c.molde && X.trae ? X.trae(c) : ''}<label class="campo ancho" for="ed-n"><span>Nombre de la sesión</span><input id="ed-n" maxlength="80" value="${e(E.sesion)}"></label>
         <ol>${E.plan.map((p, i) => { const x = D.ejercicios[p.ej], al = alerta(c, p); return `<li><div class="h-f">${fig(p.ej, p, c)}</div><div class="h-c"><div class="h-t"><h3>${e(x.n)}</h3><span><button data-a="sube" data-i="${i}" aria-label="Subir ${e(x.n)}" ${i ? '' : 'disabled'}>${ic('sube')}</button><button data-a="baja" data-i="${i}" aria-label="Bajar ${e(x.n)}" ${i < E.plan.length - 1 ? '' : 'disabled'}>${ic('baja')}</button><button data-a="quita" data-i="${i}" aria-label="Quitar ${e(x.n)}">${ic('quita')}</button></span></div>
           <div class="ops bases" role="group" aria-label="Cómo lo hace">${x.bases.map(b => `<button class="op-b" data-a="base" data-i="${i}" data-b="${b}" aria-pressed="${p.base === b}">${D.bases[b]}</button>`).join('')}</div>
           <div class="h-n"><label>Series<span class="paso"><button data-a="menos" data-i="${i}" aria-label="Una serie menos">−</button><b>${p.series}</b><button data-a="mas" data-i="${i}" aria-label="Una serie más">+</button></span></label><label>Repeticiones<input data-k="reps" data-i="${i}" value="${e(p.reps)}"></label><label>Descanso, s<input data-k="des" data-i="${i}" inputmode="numeric" value="${p.des}"></label><label class="mat">Material<input data-k="mat" data-i="${i}" value="${e(p.mat)}"></label></div>
-          <label class="h-nota">Nota para ${e(c.lleva || c.nombre)}<input data-k="nota" data-i="${i}" value="${e(p.nota)}" placeholder="Opcional"></label>${al ? `<p class="aviso">${ic('ojo')}<span>${al}</span></p>` : ''}</div></li>`; }).join('')}</ol>${E.plan.length ? '' : '<p class="vacio">Añade el primer ejercicio desde la lista.</p>'}</section>
-      <aside><section class="cuenta-c"><h2>${ic('ojo')}No olvidar</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul></section>
+          <label class="h-nota">${c.molde ? 'Nota' : `Nota para ${e(c.lleva || c.nombre)}`}<input data-k="nota" data-i="${i}" value="${e(p.nota)}" placeholder="Opcional"></label>${al ? `<p class="aviso">${ic('ojo')}<span>${al}</span></p>` : ''}</div></li>`; }).join('')}</ol>${E.plan.length ? '' : '<p class="vacio">Añade el primer ejercicio desde la lista.</p>'}</section>
+      <aside>${c.cuenta.length ? `<section class="cuenta-c"><h2>${ic('ojo')}No olvidar</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul></section>` : ''}
         ${u ? `<section class="ult"><h2>Último informe</h2><p>${u.f}. Esfuerzo ${u.e}${u.m ? `, molestia ${u.m} en ${e((u.z || 'zona sin indicar').toLowerCase())}` : ', sin molestias'}.</p>${u.n ? `<blockquote>${e(u.n)}</blockquote>` : ''}</section>` : ''}
-        <section class="envia">${X.dias ? X.dias(c) : ''}<label class="campo" for="ed-nota"><span>Cuéntale qué cambia y por qué</span><textarea id="ed-nota" rows="4" placeholder="Opcional. Le llega como mensaje">${e(E.nota)}</textarea></label><label class="campo" for="ed-frase"><span>Frase para el final</span><textarea id="ed-frase" rows="2" maxlength="240" placeholder="Opcional">${e(E.frase)}</textarea><small>La verá al terminar la sesión.</small></label><button class="bot g" data-a="envia" ${E.plan.length ? '' : 'disabled'}>Enviar a ${e(c.lleva || c.nombre)}</button></section></aside></div>`, 1); },
+        <section class="envia">${c.molde ? X.paraQue() : `${X.dias ? X.dias(c) : ''}<label class="campo" for="ed-nota"><span>Cuéntale qué cambia y por qué</span><textarea id="ed-nota" rows="4" placeholder="Opcional. Le llega como mensaje">${e(E.nota)}</textarea></label>`}<label class="campo" for="ed-frase"><span>Frase para el final</span><textarea id="ed-frase" rows="2" maxlength="240" placeholder="Opcional">${e(E.frase)}</textarea><small>${c.molde ? 'La verá quien lo haga, al terminar.' : 'La verá al terminar la sesión.'}</small></label><button class="bot g" data-a="envia" ${E.plan.length ? '' : 'disabled'}>${c.molde ? 'Guardar entrenamiento' : `Enviar a ${e(c.lleva || c.nombre)}`}</button></section></aside></div>`, 1); },
 
     'd-ejercicios': () => { const b = Object.keys(D.bases); return marco('d-ejercicios', `${cabecera('Ejercicios', 'Cada ejercicio, en todas las formas en que lo puedes mandar', esA() ? '<button class="bot" data-a="a-ej">' + ic('mas') + 'Nuevo ejercicio</button>' : '')}
       <div class="tabla matriz"><table><thead><tr><th>Ejercicio</th>${b.map(k => `<th>${D.bases[k]}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.ejercicios).filter(([, x]) => esA() || !x.oculto).map(([k, x]) => `<tr><th scope="row">${esA() ? `<button class="enl" data-a="a-ej" data-e="${e(k)}">${e(x.n)}</button>` : e(x.n)}<small>${e(x.zona)}${x.oculto ? '. Oculto' : ''}</small></th>${b.map(z => `<td data-l="${D.bases[z]}" class="${x.bases.includes(z) ? '' : 'no'}">${x.bases.includes(z) ? fig(k, z, null, 'data-fija') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -277,7 +277,7 @@
     posparto: ['Notas peso o bulto en la vagina', 'Vuelve el sangrado', 'Te duele la cicatriz', 'Te mareas'],
   };
   const parar = c => { if (c.simple) return ['Se agobia o dice que no', 'Se queja de dolor', 'Pierde el equilibrio', 'Le falta el aire']; const l = sitsDe(c).flatMap(k => PARAR[k] || []); return l.length ? [...new Set(l)] : ['Te mareas', 'Un dolor va a más', 'Notas un tirón o un chasquido']; };
-  const alerta = (c, p) => D.ejercicios[p.ej].bocaArriba && sitsDe(c).includes('embarazo') ? `${e(c.nombre)} está embarazada. Este ejercicio es tumbada boca arriba.` : c.cuenta.some(x => /látex/i.test(x)) && /banda/i.test(p.mat) && !/sin látex/i.test(p.mat) ? `${e(c.nombre)} tiene alergia al látex. Indica «sin látex» en el material.` : c.silla && p.base !== 'ruedas' ? `${e(c.nombre)} usa silla de ruedas. Revisa cómo lo hace.` : '';
+  const alerta = (c, p) => D.ejercicios[p.ej].bocaArriba && sitsDe(c).includes('embarazo') ? `${c.molde ? 'Es para embarazo.' : `${e(c.nombre)} está embarazada.`} Este ejercicio es tumbada boca arriba.` : c.cuenta.some(x => /látex/i.test(x)) && /banda/i.test(p.mat) && !/sin látex/i.test(p.mat) ? `${e(c.nombre)} tiene alergia al látex. Indica «sin látex» en el material.` : c.silla && p.base !== 'ruedas' ? `${e(c.nombre)} usa silla de ruedas. Revisa cómo lo hace.` : '';
 
   function grafico(c) {
     const l = c.informes.slice(-10);
@@ -288,6 +288,9 @@
   const citas = c => `<section class="citas"><h2>Sesiones en directo</h2>${(c.citas || []).length ? `<ul class="hoyen">${c.citas.map(x => `<li><span>${e(x.dia)}, ${e(x.hora)}. ${e(x.t)}</span><button class="enl" data-a="borra-cita" data-id="${e(x.id)}">Anular</button></li>`).join('')}</ul>` : '<p class="vacio">No hay ninguna fijada.</p>'}<form data-f="cita" class="fcita">${campo('ci-d', 'Día', { tipo: 'date' })}${campo('ci-h', 'Hora', { tipo: 'time' })}${campo('ci-t', 'Qué es', { v: 'Sesión en directo' })}${campo('ci-e', 'Enlace de la videollamada', { tipo: 'url', req: 0, ph: 'https://' })}<button class="bot s">Fijar sesión</button></form></section>`;
   const frase = c => c.frase ? `<figure class="frase"><p>${e(c.frase)}</p><figcaption>Dunia</figcaption></figure>` : '';
   /* borrador de una sesión. Marca solo los días que ya tenían esta misma, para no pisar otras */
+  const minutosDe = l => Math.min(240, Math.round(l.reduce((s, q) => s + q.series * (40 + (+q.des || 0)), 0) / 60) + 5);
+  /* con quién trabaja el editor: un cliente o, si se prepara para guardar, nadie en concreto */
+  const edC = () => ui.edit && ui.edit.tipo ? { molde: true, id: '', nombre: '', sits: [ui.edit.tipo], sit: ui.edit.tipo, tripa: ui.edit.tipo === 'embarazo', pelo: '', cuenta: [], informes: [], detalle: '' } : cli(ui.ver);
   const nuevaEd = (c, o = {}) => ({ id: c.id, uid: c.planUid, plan: c.plan.map(p => ({ ...p })), nota: '', frase: c.frase || '', sesion: c.sesion || 'Primera sesión', lunes: lunesDe(D.hoy.iso), dias: c.semana.filter(x => x.fecha >= D.hoy.iso && !x.hecho && x.uid === c.planUid).map(x => x.fecha), vuelve: 'd-cliente', ...o });
   const suSemana = c => window.WR_PROGRAMA && c.medico.ok === 1 ? `<section class="citas"><h2>Esta semana</h2>${c.semana.length ? `<ul class="hoyen">${c.semana.map(x => `<li><span>${diaLargo(x.fecha)}. ${e(x.nombre)}</span><span>${estado(x)}</span></li>`).join('')}</ul>` : '<p class="vacio">No tiene ningún entrenamiento.</p>'}<p class="arr"><button class="bot s" data-a="prog-de" data-id="${e(c.id)}">Programar su semana</button></p></section>` : '';
   const bandeja = c => {
@@ -330,9 +333,10 @@
       if (rol === 'admin' && !ui.como && (!/^(d|a)-/.test(v) || (v === 'a-web' && !WEB))) v = 'a-inicio';
       if (rol === 'cliente' && (/^(d|a)-/.test(v) || (libre && v !== 'alta-lista'))) v = 'hoy';
       if (rol === 'cliente') ui.yo = D.clientes[0].id;
-      if (/^d-(cliente|editor)$/.test(v) && !cli(ui.ver)) v = 'd-clientes';
+      const molde = v === 'd-editor' && ui.edit && ui.edit.tipo;
+      if (/^d-(cliente|editor)$/.test(v) && !molde && !cli(ui.ver)) v = 'd-clientes';
       if (v === 'd-chat' && !cli(ui.ver)) v = 'd-mensajes';
-      if (v === 'd-editor' && cli(ui.ver).medico.ok !== 1) v = 'd-cliente';
+      if (v === 'd-editor' && !molde && cli(ui.ver).medico.ok !== 1) v = 'd-cliente';
       if (/^alta-(datos|salud|medico)$/.test(v) && !(ui.alta && ui.alta.ok)) v = 'codigo';
       if (v === 'alta-cuenta' && !(ui.alta && ui.alta.ok)) v = 'codigo';
     }
@@ -403,18 +407,18 @@
     tab: b => { ui.tab = b.dataset.t; pinta(`[data-t="${b.dataset.t}"]`); },
     edita: () => { ui.edit = null; },
     valida: () => { const c = cli(ui.ver); if (N) { const t = `${/^Cuest/.test(c.medico.t) ? 'Cuestionario revisado' : 'Visto bueno'} el ${D.hoy.larga}`, q = c.cuenta.filter(x => !/hasta que suba|pendiente de revisar/.test(x)); return guarda(() => N.valida(c, t, q.length ? q : ['Primera sesión: empezar suave y ver cómo responde.']), 'Ficha revisada. Ya puedes prepararle el plan'); } c.medico = { ok: 1, t: /^Cuest/.test(c.medico.t) ? 'Cuestionario revisado el 13 de enero' : 'Visto bueno del 13 de enero' }; c.cuenta = c.cuenta.filter(x => !/hasta que suba|pendiente de revisar/.test(x)); if (!c.cuenta.length) c.cuenta = ['Primera sesión: empezar suave y ver cómo responde.']; D.avisos = D.avisos.filter(a => a.id !== c.id); di('Ficha revisada. Ya puedes prepararle el plan'); pinta(); },
-    anade: b => { const x = D.ejercicios[b.dataset.e], c = cli(ui.ver), pref = c.silla ? 'ruedas' : c.simple ? 'pareja' : { embarazo: 'pelota', posparto: 'silla' }[c.sit]; ui.edit.plan.push({ ej: b.dataset.e, base: x.bases.includes(pref) ? pref : x.bases[0], series: 3, reps: '10', des: 45, mat: x.bases[0] === 'pesa' ? 'Pesa rusa' : /remo/.test(b.dataset.e) ? (c.cuenta.some(q => /látex/i.test(q)) ? 'Banda sin látex' : 'Banda suave') : 'Sin material', nota: '' }); pinta(); },
+    anade: b => { const x = D.ejercicios[b.dataset.e], c = edC(), pref = c.silla ? 'ruedas' : c.simple ? 'pareja' : { embarazo: 'pelota', posparto: 'silla' }[c.sit]; ui.edit.plan.push({ ej: b.dataset.e, base: x.bases.includes(pref) ? pref : x.bases[0], series: 3, reps: '10', des: 45, mat: x.bases[0] === 'pesa' ? 'Pesa rusa' : /remo/.test(b.dataset.e) ? (c.cuenta.some(q => /látex/i.test(q)) ? 'Banda sin látex' : 'Banda suave') : 'Sin material', nota: '' }); pinta(); },
     quita: b => { ui.edit.plan.splice(+b.dataset.i, 1); pinta(); },
     sube: b => { const i = +b.dataset.i, l = ui.edit.plan; [l[i - 1], l[i]] = [l[i], l[i - 1]]; pinta(); },
     baja: b => { const i = +b.dataset.i, l = ui.edit.plan; [l[i + 1], l[i]] = [l[i], l[i + 1]]; pinta(); },
     base: b => { const p = ui.edit.plan[+b.dataset.i]; p.base = b.dataset.b; delete p.fig; pinta(`[data-b="${b.dataset.b}"][data-i="${b.dataset.i}"]`); },
     mas: b => { const p = ui.edit.plan[+b.dataset.i]; p.series = Math.min(8, p.series + 1); pinta(`[data-a=mas][data-i="${b.dataset.i}"]`); },
     menos: b => { const p = ui.edit.plan[+b.dataset.i]; p.series = Math.max(1, p.series - 1); pinta(`[data-a=menos][data-i="${b.dataset.i}"]`); },
-    envia: () => { const c = cli(ui.ver), E = ui.edit, quien = c.lleva || c.nombre; if (E.plan.some(p => /látex/.test(alerta(c, p)))) { di('No se puede enviar: falta material sin látex', 1); return pinta(); }
+    envia: () => { if (ui.edit.tipo) return X.guardaMolde(); const c = cli(ui.ver), E = ui.edit, quien = c.lleva || c.nombre; if (E.plan.some(p => /látex/.test(alerta(c, p)))) { di('No se puede enviar: falta material sin látex', 1); return pinta(); }
       if (!E.dias.length) { if (X.dias) { di('Elige al menos un día', 1); return pinta(); } E.dias = [D.hoy.iso]; }
-      const p = { sesion: E.sesion.trim() || 'Sesión', plan: E.plan, nota: E.nota.trim(), frase: E.frase.trim().slice(0, 240), minutos: Math.min(240, Math.round(E.plan.reduce((s, q) => s + q.series * (40 + (+q.des || 0)), 0) / 60) + 5) }, a = E.vuelve;
+      const p = { sesion: E.sesion.trim() || 'Sesión', plan: E.plan, nota: E.nota.trim(), frase: E.frase.trim().slice(0, 240), minutos: minutosDe(E.plan), guardado: E.guardado }, a = E.vuelve;
       if (N) return guarda(async () => { await N.programar(c, E.dias, p); ui.edit = null; ui.tab = 'plan'; }, `Sesión enviada a ${quien}`, a);
-      Object.assign(c, { plan: p.plan, sesion: p.sesion, minutos: p.minutos, notaPlan: p.nota, frase: p.frase, planUid: `p-${Date.now()}` }); c.semana = c.semana.filter(x => !E.dias.includes(x.fecha)).concat(E.dias.map(f => ({ id: `n-${c.id}-${f}`, fecha: f, uid: c.planUid, nombre: p.sesion, plan: p.plan, nota: p.nota, frase: p.frase, minutos: p.minutos, hecho: false }))).sort((x, y) => x.fecha.localeCompare(y.fecha)); D.mes = null;
+      Object.assign(c, { plan: p.plan, sesion: p.sesion, minutos: p.minutos, notaPlan: p.nota, frase: p.frase, planUid: `p-${Date.now()}` }); c.semana = c.semana.filter(x => !E.dias.includes(x.fecha)).concat(E.dias.map(f => ({ id: `n-${c.id}-${f}`, fecha: f, uid: c.planUid, nombre: p.sesion, plan: p.plan, nota: p.nota, frase: p.frase, minutos: p.minutos, hecho: false }))).sort((x, y) => x.fecha.localeCompare(y.fecha)); D.mes = null; { const g = D.guardados.find(x => x.id === E.guardado); if (g && !g.usos.includes(c.id)) g.usos.push(c.id); }
       if (p.nota) c.mensajes.push({ d: 1, t: p.nota, h: ahora(), ts: new Date().toISOString() }); D.avisos = D.avisos.filter(x => x.id !== c.id); ui.edit = null; ui.tab = 'plan'; di(`Sesión enviada a ${quien}`); ve(a); },
     copia: b => { const ok = () => { di('Copiado'); pinta(); }; navigator.clipboard?.writeText(b.dataset.t).then(ok, () => { di('No se pudo copiar. Selecciónalo a mano'); pinta(); }) ?? ok(); },
   };
@@ -456,7 +460,7 @@
 
   /* lo que ya está escrito al crear un código no se pierde si la pantalla se vuelve a dibujar */
   const leeNc = () => { const f = raiz.querySelector('[data-f=nuevo-codigo]'); if (f) { const q = new FormData(f); ui.nc = { para: q.get('nc-n'), tipo: q.get('tipo') || 'cliente', sits: q.getAll('sit') }; } };
-  if (window.WR_PROGRAMA) window.WR_PROGRAMA({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, cabecera, guarda, pinta, ve, di, DIAS, suma, nDia, lunesDe, fch, diaLargo, nuevaEd, estado, ESF });
+  if (window.WR_PROGRAMA) window.WR_PROGRAMA({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, cabecera, guarda, pinta, ve, di, DIAS, suma, nDia, lunesDe, fch, diaLargo, nuevaEd, estado, ESF, minutosDe, sitsDe });
   if (N && window.WR_ADMIN) window.WR_ADMIN({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num, tag, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo, WEB });
 
   raiz.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b); });
@@ -465,7 +469,7 @@
     if (t.closest('[data-f=nuevo-codigo]')) { leeNc(); if (ui.ncE && ui.nc.sits.length) { ui.ncE = ''; raiz.querySelector('.nc .error').textContent = ''; } }
     if (t.id === 'q') { ui.busca = t.value; pinta('#q'); } else if (t.id === 'qm') { ui.buscaM = t.value; pinta('#qm'); } else if (t.id === 'cq') { ui.catBusca = t.value; pinta('#cq'); }
     else if (t.dataset.k) { const p = ui.edit.plan[+t.dataset.i]; p[t.dataset.k] = t.dataset.k === 'des' ? parseInt(t.value) || 0 : t.value; }
-    else if (t.id === 'ed-nota') ui.edit.nota = t.value; else if (t.id === 'ed-frase') ui.edit.frase = t.value; else if (t.id === 'ed-n') ui.edit.sesion = t.value;
+    else if (t.id === 'ed-nota') ui.edit.nota = t.value; else if (t.id === 'ed-frase') ui.edit.frase = t.value; else if (t.id === 'ed-eti') ui.edit.eti = t.value; else if (t.id === 'ed-n') ui.edit.sesion = t.value;
     else if (t.type === 'range') { ui.inf[t.name] = +t.value; t.style.setProperty('--v', t.value * 10 + '%'); raiz.querySelector(`#${t.name}-t`).textContent = `${t.value}, ${t.name === 'e' ? ESF[t.value] : mol(+t.value)}`; if (t.name === 'm') raiz.querySelector('#zonas').hidden = +t.value === 0; }
   });
   raiz.addEventListener('change', ev => { const t = ev.target;
