@@ -9,8 +9,6 @@
   const cli = id => D.clientes.find(c => c.id === id);
   let hoy = D.hoy.n;
   const esA = () => !!N && N.estado.rol === 'admin';
-  /* La web pública está en trabajo y solo existe en local, dentro de web/ */
-  const WEB = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'web/' : '';
   const X = {}; /* piezas que añade admin.js */
   const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
   /* fechas siempre como "AAAA-MM-DD" */
@@ -55,7 +53,7 @@
   /* ---------- marco ---------- */
   const NAV_C = [['hoy', 'casa', 'Hoy'], ['semana', 'semana', 'Mi semana'], ['informes', 'informe', 'Informes'], ['mensajes', 'chat', 'Mensajes'], ['ficha', 'persona', 'Mi ficha']];
   const NAV_D = [['d-hoy', 'casa', 'Hoy'], ['d-mensajes', 'chat', 'Mensajes'], ['d-programa', 'mes', 'Programaciones'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios']];
-  const NAV_A = [['a-inicio', 'casa', 'Resumen'], ['d-hoy', 'reloj', 'Hoy'], ['d-mensajes', 'chat', 'Mensajes'], ['d-programa', 'mes', 'Programaciones'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios'], ['a-web', 'web', 'Web'], ['a-cuentas', 'persona', 'Cuentas'], ['a-registro', 'informe', 'Actividad']].filter(x => WEB || x[0] !== 'a-web');
+  const NAV_A = [['a-inicio', 'casa', 'Resumen'], ['d-hoy', 'reloj', 'Hoy'], ['d-mensajes', 'chat', 'Mensajes'], ['d-programa', 'mes', 'Programaciones'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios'], ['a-web', 'web', 'Web'], ['a-cuentas', 'persona', 'Cuentas'], ['a-registro', 'informe', 'Actividad']];
   const marca = `<a class="marca" href="${N ? './' : 'index.html'}" aria-label="Wom_Ray, inicio">Wom<i></i>Ray</a>`;
 
   function marco(v, cuerpo, dunia) {
@@ -110,7 +108,7 @@
       <label class="campo codigo" for="al-cod"><span>Código</span><input id="al-cod" name="cod" value="${e(ui.alta.cod)}" placeholder="${N ? 'WR-000000' : 'WR-0000'}" maxlength="27" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="cod-e"></label>
       <p class="error" id="cod-e" role="alert">${e(ui.alta.error)}</p>
       <button class="bot">Continuar</button>
-      <p class="nota">${N ? '' : `En esta demostración funciona <button type="button" class="enl" data-a="pon-codigo">${D.codigos.find(c => c.e === 'Sin usar')?.c || 'crea uno en el panel de Dunia'}</button>. `}¿No tienes código? ${N ? 'Pídeselo a Dunia.' : '<a href="index.html#contacto">Pide una primera llamada</a>.'}</p></form>`),
+      <p class="nota">${N ? '' : `En esta demostración funciona <button type="button" class="enl" data-a="pon-codigo">${D.codigos.find(c => c.e === 'Sin usar')?.c || 'crea uno en el panel de Dunia'}</button>. `}¿No tienes código? <a href="index.html#contacto">Pide una primera llamada</a>.</p></form>`),
 
     'alta-cuenta': () => { const a = ui.alta; return alta('alta-cuenta', `<form data-f="alta-cuenta"><h1>Hola${a.para ? `, ${e(a.para)}` : ''}. Crea tu cuenta</h1>
       ${a.tipo === 'entrenadora' ? '<p>Es una cuenta de entrenadora: verás el panel con todos los clientes.</p>' : `<fieldset><legend>¿Quién va a usar esta cuenta?</legend><div class="ops">${opcion('quien', 'yo', 'Yo, que soy quien entrena', a.quien === 'yo')}${opcion('quien', 'otra', 'Acompaño a otra persona', a.quien === 'otra')}</div></fieldset>`}
@@ -260,7 +258,7 @@
 
     'd-servicios': () => marco('d-servicios', `${cabecera('Servicios', 'Decide cómo ofreces cada uno', esA() ? '<button class="bot" data-a="srv-ed">' + ic('mas') + 'Nuevo servicio</button>' : '')}
       <div class="tabla serv"><table><thead><tr><th>Servicio</th>${Object.values(D.modalidades).map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody>${D.servicios.map((s, i) => s.activo === false && !esA() ? '' : `<tr><th scope="row">${esA() ? `<button class="enl" data-a="srv-ed" data-k="${e(s.sit)}">${e(D.situaciones[s.sit])}</button>${s.activo ? s.informe ? '<small>Pide informe médico</small>' : '' : '<small>Retirado</small>'}` : e(D.situaciones[s.sit])}</th>${Object.entries(D.modalidades).map(([k, m]) => `<td data-l="${m}"><button class="inter" role="switch" aria-checked="${!!s[k]}" aria-label="${m} para ${e(D.situaciones[s.sit])}" data-a="modalidad" data-i="${i}" data-m="${k}"><i></i><span>${s[k] ? 'Sí' : 'No'}</span></button></td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="nota">Algunas comunidades piden que la profesional esté presente en ciertos casos, como el embarazo. Si te afecta, apaga aquí el plan a distancia${esA() && WEB ? ' y cambia el texto en <a href="#a-web">Web</a>' : ''}.</p>`, 1),
+      <p class="nota">Algunas comunidades piden que la profesional esté presente en ciertos casos, como el embarazo. Si te afecta, apaga aquí el plan a distancia${esA() ? ' y cambia el texto en <a href="#a-web">Web</a>' : ''}.</p>`, 1),
 
     'd-codigos': () => { const n = ui.nuevo; return marco('d-codigos', `${cabecera('Códigos', 'Cada código sirve para una sola persona y caduca a los 14 días')}
       <div class="dos"><section><h2>Crear un código</h2><form data-f="nuevo-codigo" class="nc">${campo('nc-n', '¿Para quién es?', { ph: 'Nombre', v: ui.nc && ui.nc.para })}${esA() ? `<fieldset><legend>Tipo de cuenta</legend><div class="ops">${opcion('tipo', 'cliente', 'Cliente', !ui.nc || ui.nc.tipo !== 'entrenadora')}${opcion('tipo', 'entrenadora', 'Entrenadora', ui.nc && ui.nc.tipo === 'entrenadora')}</div></fieldset>` : ''}<fieldset class="srv"><legend>Servicios</legend><p>Puedes marcar varios.</p><div class="ops">${D.servicios.filter(x => x.activo !== false).map(x => opcion('sit', e(x.sit), e(D.situaciones[x.sit]), ui.nc && ui.nc.sits.includes(x.sit), 'checkbox')).join('')}${esA() && !ui.srv ? `<button type="button" class="op-b" data-a="srv-abre">${ic('mas')}Otro servicio</button>` : ''}</div>${esA() && ui.srv ? X.servicioRapido() : ''}</fieldset><p class="error" role="alert">${e(ui.ncE)}</p><button class="bot">Crear código</button></form><form id="fsrv" data-f="srv"></form>
@@ -330,7 +328,7 @@
       if (rol !== 'admin' || !deCliente || !cli(ui.como)) ui.como = null; else ui.yo = ui.como;
       if (rol && rol !== 'admin' && v.startsWith('a-')) v = 'd-hoy';
       if (rol === 'entrenadora' && !v.startsWith('d-')) v = 'd-hoy';
-      if (rol === 'admin' && !ui.como && (!/^(d|a)-/.test(v) || (v === 'a-web' && !WEB))) v = 'a-inicio';
+      if (rol === 'admin' && !ui.como && !/^(d|a)-/.test(v)) v = 'a-inicio';
       if (rol === 'cliente' && (/^(d|a)-/.test(v) || (libre && v !== 'alta-lista'))) v = 'hoy';
       if (rol === 'cliente') ui.yo = D.clientes[0].id;
       const molde = v === 'd-editor' && ui.edit && ui.edit.tipo;
@@ -461,7 +459,7 @@
   /* lo que ya está escrito al crear un código no se pierde si la pantalla se vuelve a dibujar */
   const leeNc = () => { const f = raiz.querySelector('[data-f=nuevo-codigo]'); if (f) { const q = new FormData(f); ui.nc = { para: q.get('nc-n'), tipo: q.get('tipo') || 'cliente', sits: q.getAll('sit') }; } };
   if (window.WR_PROGRAMA) window.WR_PROGRAMA({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, cabecera, guarda, pinta, ve, di, DIAS, suma, nDia, lunesDe, fch, diaLargo, nuevaEd, estado, ESF, minutosDe, sitsDe });
-  if (N && window.WR_ADMIN) window.WR_ADMIN({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num, tag, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo, WEB });
+  if (N && window.WR_ADMIN) window.WR_ADMIN({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num, tag, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo });
 
   raiz.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b); });
   raiz.addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target; F[f.dataset.f]?.(new FormData(f), f); });

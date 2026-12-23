@@ -6,7 +6,7 @@ Está en pruebas. Las personas que aparecen son inventadas: no metas datos de sa
 
 ## Qué hay publicado
 
-El enlace abre la entrada: correo y contraseña, y un botón para registrarse con un código. Según la cuenta, se ve un panel u otro:
+El enlace abre la web de Dunia. Arriba, «Entrar» y «Tengo un código» llevan al área privada: correo y contraseña, o registro con un código. Según la cuenta, se ve un panel u otro:
 
 - **Cliente:** su plan, sus informes y sus mensajes.
 - **Entrenadora:** sus clientes, los códigos y los planes.
@@ -14,11 +14,16 @@ El enlace abre la entrada: correo y contraseña, y un botón para registrarse co
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | La entrada y los tres paneles |
-| `area.html` | Redirige la dirección antigua |
-| `comun/` | Estilos y código |
+| `index.html` | La web pública |
+| `area.html` | La entrada y los tres paneles |
+| `comun/web.css`, `comun/web.js` | Estilos de la web, reserva de llamada y textos |
+| Resto de `comun/` | Estilos y código de los paneles |
 
-La web pública está en trabajo y no se publica. Vive en la carpeta `web/`, solo en local.
+Los textos, los precios, las horas de llamada y la foto de Dunia se cambian desde el panel de administración, en «Web». Lo que está vacío no sale en la página.
+
+Las fotos de la web son provisionales, de [Pexels](https://www.pexels.com/es-es/license/), y se cargan desde allí.
+
+La carpeta `web/` guarda propuestas anteriores y no se publica.
 
 ## Base de datos
 
@@ -36,4 +41,4 @@ La clave de `config.js` es pública a propósito. Lo que protege los datos son l
 
 ## Al publicar cambios
 
-Sube el número de `?v=` en `index.html`. Así los navegadores no mezclan archivos viejos y nuevos.
+Sube el número de `?v=` en `index.html` y en `area.html`. Así los navegadores no mezclan archivos viejos y nuevos.

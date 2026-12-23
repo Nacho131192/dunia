@@ -4,27 +4,114 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wom_Ray</title>
-<meta name="description" content="Entra en tu área de entrenamiento con Dunia.">
-<meta name="theme-color" content="#f4b93a">
+<script>
+/* La entrada estaba en esta dirección. Los enlaces antiguos y los que llevan código siguen funcionando. */
+if (/[?&]c=/.test(location.search) || /^#(entrar|codigo|alta-|hoy|semana|informe|mensajes|ficha|sesion|[da]-|access_token|error)/.test(location.hash)) location.replace('area.html' + location.search + location.hash);
+</script>
+<title>Wom_Ray, entrena en casa con Dunia</title>
+<meta name="description" content="Entrenamiento para embarazadas y entrenamiento funcional y personal con Dunia. Por videollamada o con un plan que haces en casa a tu hora.">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Ysabeau+Office:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="comun/area.css?v=13">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500..800&family=Wix+Madefor+Text:wght@400..700&display=swap">
+<link rel="stylesheet" href="comun/web.css?v=14">
 </head>
-<body data-tema="patio" class="wom" data-real>
-<div id="app"><p class="cargando" role="status">Abriendo…</p></div>
-<script>
-/* si algo no se descarga, que no se quede en «Abriendo…» */
-setTimeout(function () { var c = document.querySelector('#app > .cargando[role=status]'); if (c) c.outerHTML = '<div class="cargando" role="alert"><p>Está tardando más de lo normal.</p><p><button class="bot" onclick="location.reload()">Probar otra vez</button></p></div>'; }, 8000);
-</script>
-<script src="comun/figura.js?v=13"></script>
-<script src="comun/datos.js?v=13"></script>
-<script src="comun/config.js?v=13"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="comun/nube.js?v=13"></script>
-<script src="comun/admin.js?v=13"></script>
-<script src="comun/programa.js?v=13"></script>
-<script src="comun/area.js?v=13"></script>
+<body>
+<a class="saltar" href="#servicios">Saltar al contenido</a>
+<header class="cab">
+  <a class="marca" href="#">Wom_Ray</a>
+  <button class="menu" aria-expanded="false" aria-controls="nav">Menú</button>
+  <nav id="nav" aria-label="Principal"><a href="#embarazo">Embarazo</a><a href="#funcional">Funcional y personal</a><a href="#empezar">Cómo se empieza</a><a href="#dunia">Dunia</a><a href="area.html#entrar">Entrar</a><a class="cod" href="area.html#codigo">Tengo un código</a></nav>
+</header>
+
+<main>
+<section class="hero" aria-label="Presentación" data-ws="Portada">
+  <picture>
+    <source media="(max-width:900px)" srcset="https://images.pexels.com/photos/7155394/pexels-photo-7155394.jpeg?auto=compress&cs=tinysrgb&w=1400">
+    <img src="https://images.pexels.com/photos/7155394/pexels-photo-7155394.jpeg?auto=compress&cs=tinysrgb&w=1800" srcset="https://images.pexels.com/photos/7155394/pexels-photo-7155394.jpeg?auto=compress&cs=tinysrgb&w=1400 1400w, https://images.pexels.com/photos/7155394/pexels-photo-7155394.jpeg?auto=compress&cs=tinysrgb&w=2200 2200w, https://images.pexels.com/photos/7155394/pexels-photo-7155394.jpeg?auto=compress&cs=tinysrgb&w=3000 3000w" sizes="100vw" fetchpriority="high" alt="Una mujer embarazada se ríe mientras hace un ejercicio de equilibrio en su salón, delante de un sofá verde.">
+  </picture>
+  <div class="txt">
+    <h1 data-w="hero.t" data-l="Título">Entrena en casa<br>con Dunia</h1>
+    <p data-w="hero.p" data-l="Presentación">Entrenamiento para embarazadas y entrenamiento funcional y personal. Por videollamada o con un plan que haces a tu hora.</p>
+    <a class="bot" href="#contacto" data-w="hero.b" data-l="Botón">Reservar una llamada</a>
+  </div>
+</section>
+
+<div class="serv" id="servicios">
+  <article id="embarazo" data-ws="Embarazo y posparto">
+    <div class="foto h"><img loading="lazy" src="https://images.pexels.com/photos/7155536/pexels-photo-7155536.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Una mujer embarazada estira la espalda de rodillas, con las manos apoyadas en una pelota grande."></div>
+    <h2 data-w="emb.t" data-l="Título">Embarazo y posparto</h2>
+    <p class="ent" data-w="emb.p" data-l="Presentación">Empezamos cuando tu matrona o tu ginecóloga te dé el visto bueno. Después del parto pido otro y seguimos hasta que recuperes fuerza.</p>
+    <ul class="puntos tres">
+      <li><h3 data-w="emb.1t" data-l="Punto 1" data-fila>Durante el embarazo</h3><p data-w="emb.1d" data-l="Punto 1, texto">Fuerza, espalda y respiración, con cambios cada pocas semanas.</p></li>
+      <li><h3 data-w="emb.2t" data-l="Punto 2" data-fila>Para el parto</h3><p data-w="emb.2d" data-l="Punto 2, texto">Respiración y relajación, con técnicas de hipnoparto. No sustituye las clases de tu matrona.</p></li>
+      <li><h3 data-w="emb.3t" data-l="Punto 3" data-fila>Después</h3><p data-w="emb.3d" data-l="Punto 3, texto">Abdomen, suelo pélvico y volver a coger peso, empezando por el bebé.</p></li>
+    </ul>
+  </article>
+  <article id="funcional" data-ws="Funcional y personal">
+    <div class="foto v"><img loading="lazy" src="https://images.pexels.com/photos/8032831/pexels-photo-8032831.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Una mujer hace una zancada con una mancuerna en cada mano, en un salón lleno de plantas."></div>
+    <h2 data-w="fun.t" data-l="Título">Funcional y personal</h2>
+    <p class="ent" data-w="fun.p" data-l="Presentación">Entrenas los gestos que ya haces cada día: levantarte, cargar la compra, empujar un sofá.</p>
+    <ul class="puntos">
+      <li><h3 data-w="fun.1t" data-l="Punto 1" data-fila>Desde cero</h3><p data-w="fun.1d" data-l="Punto 1, texto">Con tu propio peso, hasta que cada movimiento salga bien.</p></li>
+      <li><h3 data-w="fun.2t" data-l="Punto 2" data-fila>Con peso</h3><p data-w="fun.2d" data-l="Punto 2, texto">Pesas rusas, bandas y circuitos de cross training que caben en un salón.</p></li>
+      <li><h3 data-w="fun.3t" data-l="Punto 3" data-fila>Con una fecha</h3><p data-w="fun.3d" data-l="Punto 3, texto">Una carrera o unas pruebas físicas.</p></li>
+    </ul>
+  </article>
+</div>
+
+<section class="modo" aria-label="Maneras de entrenar" data-ws="Con plan o en directo">
+  <div class="foto"><img loading="lazy" src="https://images.pexels.com/photos/7155110/pexels-photo-7155110.jpeg?auto=compress&cs=tinysrgb&w=1400" alt="La misma mujer, sentada en el suelo junto al sofá, con el móvil en la mano y el portátil al lado."></div>
+  <div class="i">
+    <article><h2 data-w="precio.t" data-l="Con plan. Título">Con plan</h2><p data-w="precio.p" data-l="Con plan. Texto">Entrenas cuando te viene bien, siguiendo lo que te he preparado. Yo reviso cada informe.</p><p class="eur" data-w="precio.plan" data-l="Con plan. Precio" data-ayuda="Si lo dejas vacío, el precio no sale en la web." hidden></p>
+      <ul><li data-w="precio.1" data-l="Con plan. Incluye 1" data-fila>Tu semana preparada y con cambios cuando hacen falta</li><li data-w="precio.2" data-l="Con plan. Incluye 2" data-fila>Mensajes de lunes a viernes</li><li data-w="precio.3" data-l="Con plan. Incluye 3" data-fila>Una videollamada de revisión</li></ul></article>
+    <article><h2 data-w="directo.t" data-l="En directo. Título">En directo</h2><p data-w="directo.p" data-l="En directo. Texto">Quedamos por videollamada y te corrijo mientras lo haces.</p><p class="eur" data-w="precio.directo" data-l="En directo. Precio" data-ayuda="Si lo dejas vacío, el precio no sale en la web." hidden></p>
+      <ul><li data-w="directo.1" data-l="En directo. Incluye 1" data-fila>Con cita, desde el móvil o el ordenador</li><li data-w="directo.2" data-l="En directo. Incluye 2" data-fila>Lo que hacemos queda apuntado en tu área</li><li data-w="directo.3" data-l="En directo. Incluye 3" data-fila>Se puede combinar con el plan</li></ul></article>
+  </div>
+</section>
+
+<section class="pasos" id="empezar" data-ws="Cómo se empieza">
+  <h2 data-w="esc.t" data-l="Título">Cinco pasos hasta la primera sesión</h2>
+  <ol>
+    <li><div><h3 data-w="esc.1t" data-l="Paso 1">Hablamos</h3><p data-w="esc.1d" data-l="Paso 1, texto">Una llamada de veinte minutos. Me cuentas tus circunstancias y te digo si puedo ayudarte.</p></div></li>
+    <li><div><h3 data-w="esc.2t" data-l="Paso 2">Te doy un código</h3><p data-w="esc.2d" data-l="Paso 2, texto">Es solo para ti. Con él abres tu cuenta en la web.</p></div></li>
+    <li><div><h3 data-w="esc.3t" data-l="Paso 3">Rellenas tu ficha</h3><p data-w="esc.3d" data-l="Paso 3, texto">Diez minutos: tus datos, cómo es tu día y lo que tienes en casa.</p></div></li>
+    <li><div><h3 data-w="esc.4t" data-l="Paso 4">La reviso</h3><p data-w="esc.4d" data-l="Paso 4, texto">Con embarazo o posparto necesito una nota de tu matrona o tu médico. En los demás casos, solo si alguna respuesta lo aconseja.</p></div></li>
+    <li><div><h3 data-w="esc.5t" data-l="Paso 5">Primera sesión</h3><p data-w="esc.5d" data-l="Paso 5, texto">La preparo con tu ficha delante. Te aviso cuando esté y eliges la hora.</p></div></li>
+  </ol>
+</section>
+
+<section class="dunia" id="dunia" data-ws="Quién es Dunia">
+  <div class="i">
+    <h2 data-w="dunia.t" data-l="Título">Hola, soy Dunia</h2>
+    <p class="g" data-w="dunia.p" data-l="Presentación">Soy psicóloga y entrenadora, y trabajo desde Andalucía. Preparo los planes y contesto los informes personalmente.</p>
+    <ul class="tit">
+      <li hidden><b data-w="tit.1t" data-l="Título 1" data-fila>Psicología</b><span data-w="tit.1d" data-l="Título 1, centro y año" data-fila data-ayuda="Mientras esté vacío, este título no sale en la web."></span></li>
+      <li hidden><b data-w="tit.2t" data-l="Título 2" data-fila>Máster en entrenamiento personal</b><span data-w="tit.2d" data-l="Título 2, centro y año" data-fila data-ayuda="Mientras esté vacío, este título no sale en la web."></span></li>
+      <li hidden><b data-w="tit.3t" data-l="Título 3" data-fila>Titulaciones de cross training</b><span data-w="tit.3d" data-l="Título 3, centro y año" data-fila data-ayuda="Mientras esté vacío, este título no sale en la web."></span></li>
+      <li hidden><b data-w="tit.4t" data-l="Título 4" data-fila>Cursos de posparto e hipnoparto</b><span data-w="tit.4d" data-l="Título 4, centro y año" data-fila data-ayuda="Mientras esté vacío, este título no sale en la web."></span></li>
+    </ul>
+    <div class="no" data-ws="Cuándo digo que no"><h2 data-w="lim.t" data-l="Título">A veces digo que no</h2>
+      <p data-w="lim.a" data-l="Primer texto">En embarazo y posparto no empezamos sin el visto bueno de tu matrona o tu ginecóloga. Si marcas dolor en el pecho, sangrado o un desmayo, la web se para y te pide que vayas al médico. Si te está pasando ahora, llama al 112.</p>
+      <p data-w="lim.b" data-l="Segundo texto">Soy psicóloga, pero aquí no hago terapia. Y si lo que necesitas es una fisioterapeuta o una matrona, te lo digo en la primera llamada.</p></div>
+  </div>
+  <figure data-w="foto" data-l="Foto de Dunia" data-tipo="foto" data-d="" data-ayuda="JPG, PNG o WebP de hasta 5 MB. Mejor en vertical."><figcaption>Aquí irá la foto de Dunia.</figcaption></figure>
+</section>
+</main>
+
+<section class="cita" id="contacto" data-ws="Contacto y llamadas">
+  <h2 data-w="cita.t" data-l="Título">¿Cuándo te llamo?</h2>
+  <p data-w="cita.p" data-l="Texto">Son veinte minutos y no cuestan nada.</p>
+  <p class="fila-tel" hidden>Si te va mejor escribir, mi WhatsApp es el <a href="#contacto" data-w="tel" data-l="Teléfono de WhatsApp" data-fila data-ayuda="Mientras esté vacío, no sale en la web."></a>.</p>
+  <form id="reserva" data-w="horas" data-l="Horas en las que se puede reservar llamada" data-d="09:30, 11:00, 13:15, 17:00, 18:30" data-ayuda="De lunes a viernes, separadas por comas. Si lo dejas vacío, no se puede reservar.">
+    <p class="frase">Llámame el <select name="dia" aria-label="Día"></select> <span>a las <select name="hora" aria-label="Hora"></select>.</span> <span>Soy <input name="nombre" aria-label="Tu nombre" placeholder="tu nombre" autocomplete="given-name" required></span> <span>y mi teléfono</span> <span>es el <input name="tel" type="tel" aria-label="Tu teléfono" placeholder="tu teléfono" autocomplete="tel" required>.</span></p>
+    <p class="av" role="alert"></p>
+    <div class="fila"><button class="bot claro">Reservar la llamada</button><p>No hace falta que cuentes aquí nada de tu salud. Lo hablamos en la llamada.</p></div>
+  </form>
+  <footer><a class="marca" href="#">Wom_Ray</a><p>Web en pruebas. Faltan el aviso legal y la política de privacidad.</p><a href="area.html#entrar">Entrar</a><a href="area.html#codigo">Tengo un código</a></footer>
+</section>
+
+<script src="comun/config.js?v=14"></script>
+<script src="comun/web.js?v=14"></script>
 </body>
 </html>
