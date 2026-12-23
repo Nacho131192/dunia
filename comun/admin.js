@@ -46,7 +46,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num,
     return l;
   }
   const llamadas = () => { const l = d.llamadas.slice(0, 12), ES = { pendiente: 'Pendiente', hecha: 'Hecha', anulada: 'Anulada' };
-    return l.length ? `<ol class="llam">${l.map(x => `<li><div><strong>${e(x.nombre)}</strong><p>${e(x.cuando)}. ${ES[x.estado]}</p><a href="tel:${e(x.tel.replace(/[^0-9+]/g, ''))}">${e(x.tel)}</a></div>${seguro(`ll-${x.id}`, 'Borrar', '¿Borrar esta llamada?', 'quita', `data-t="llamadas" data-id="${e(x.id)}"`)}</li>`).join('')}</ol>` : '<p class="vacio">Nadie ha reservado todavía.</p>'; };
+    return l.length ? `<ol class="llam">${l.map(x => `<li><div><strong>${e(x.nombre)}</strong><p>${e(x.cuando)}. ${ES[x.estado]}</p><a href="tel:${e(x.tel.replace(/[^0-9+]/g, ''))}">${e(x.tel)}</a></div>${seguro(`ll-${x.id}`, 'Borrar', '¿Borrar esta llamada?', 'borra-linea', `data-t="llamadas" data-id="${e(x.id)}"`)}</li>`).join('')}</ol>` : '<p class="vacio">Nadie ha reservado todavía.</p>'; };
 
   V['a-inicio'] = () => { const c = D.clientes, act = c.filter(x => x.medico.ok === 1).length;
     return marco('a-inicio', `${cabecera(`Hola, ${e(N.estado.nombre)}`, D.hoy.dia)}
@@ -82,8 +82,8 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num,
 
   /* ---------- fichas ---------- */
   const fecha = x => x ? new Date(x).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }) : 'No';
-  X.quitar = (t, id) => seguro(`${t}-${id}`, 'Borrar', `¿Borrar este ${t === 'planes' ? 'plan' : t.slice(0, -1)}?`, 'quita', `data-t="${t}" data-id="${e(id)}"`);
-  A.quita = b => guarda(async () => { await M.quita(b.dataset.t, b.dataset.id); ui.seg = ''; }, 'Borrado');
+  X.quitar = (t, id) => seguro(`${t}-${id}`, 'Borrar', `¿Borrar este ${t === 'planes' ? 'plan' : t.slice(0, -1)}?`, 'borra-linea', `data-t="${t}" data-id="${e(id)}"`);
+  A['borra-linea'] = b => guarda(async () => { await M.quita(b.dataset.t, b.dataset.id); ui.seg = ''; }, 'Borrado');
   X.planes = c => c.planes.length ? `<section class="citas"><h2>Todos sus planes</h2><ul class="hoyen">${c.planes.map((p, i) => `<li><span>${e(p.f)}. ${e(p.n)}, ${p.k} ${p.k === 1 ? 'ejercicio' : 'ejercicios'}${i ? '' : '. Es el actual'}</span>${X.quitar('planes', p.uid)}</li>`).join('')}</ul></section>` : '';
   X.datos = c => { const f = c.ficha || {}; return `<form data-f="datos" class="fdat"><fieldset><legend>Persona</legend><div class="rej">${campo('d-nom', 'Nombre', { v: c.nombre })}${campo('d-ape', 'Apellidos', { v: c.apellidos, req: 0 })}${campo('d-nac', 'Fecha de nacimiento', { tipo: 'date', v: f.nacimiento, req: 0 })}${campo('d-tel', 'Teléfono', { tipo: 'tel', v: f.telefono, req: 0 })}${campo('d-mun', 'Municipio', { v: f.municipio, req: 0 })}${campo('d-lle', 'Quién lleva la cuenta', { v: c.lleva, req: 0, ph: 'Solo si la lleva otra persona' })}${campo('d-eme', 'A quién llamar si pasa algo', { v: f.emergencia, req: 0, ancho: 1 })}</div></fieldset>
       <fieldset class="srv"><legend>Servicios</legend><p>Puedes marcar varios.</p><div class="ops">${D.servicios.filter(x => x.activo || sitsDe(c).includes(x.sit)).map(x => opcion('d-ser', e(x.sit), e(x.nombre), sitsDe(c).includes(x.sit), 'checkbox')).join('')}</div></fieldset>
