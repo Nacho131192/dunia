@@ -137,8 +137,7 @@
       <div class="acc"><a class="bot s" href="#alta-salud">Atrás</a><button class="bot">Terminar</button></div></form>`); },
 
     'alta-lista': () => { const c = cli(ui.yo); return alta('alta-lista', `<section class="lista-fin"><h1>Ya estás dentro${c.lleva ? '' : `, ${e(c.nombre)}`}</h1>
-      <div class="carne"><span>Tu número</span><strong>${c.id}</strong><p>${e(c.nombre)} ${e(c.apellidos)}</p></div>
-      <p>Cuando escribas a Dunia por WhatsApp, pon solo este número. Lo que tenga que ver con tu salud, cuéntalo en los mensajes de aquí.</p>
+      <p>Si tienes cualquier duda, escríbele a Dunia desde Mensajes. Lo de tu salud, cuéntaselo siempre ahí.</p>
       ${c.rojo ? `<p class="aviso grave">${ic('ojo')}<span>Una de tus respuestas necesita que la vea un médico antes de hacer ejercicio. Pide cita, y si te encuentras mal ahora, llama al 112. Dunia también ha recibido el aviso.</span></p>` : c.medico.ok === 1 ? '' : `<p class="aviso">${ic('ojo')}<span>${c.medico.ok === 2 ? 'Dunia tiene que revisar tu ficha antes de que empieces.' : 'Falta el informe médico. Puedes entrar, pero el plan se activa cuando lo subas y Dunia lo revise.'}</span></p>`}
       <a class="bot" href="#hoy">Entrar en mi área</a></section>`); },
 
@@ -197,8 +196,7 @@
     mensajes: () => { const c = cli(ui.yo); return marco('mensajes', `${cabecera('Mensajes', 'Dunia contesta de lunes a viernes. Si es una urgencia, llama al 112.')}${chat(c, 0)}`); },
 
     ficha: () => { const c = cli(ui.yo); return marco('ficha', `${cabecera(c.lleva ? `Ficha de ${e(c.nombre)}` : 'Mi ficha', '')}
-        <div class="dos par"><section class="carne"><span>${c.lleva ? 'Su número' : 'Tu número'}</span><strong>${c.id}</strong><p>${e(c.nombre)} ${e(c.apellidos)}</p><small>Si escribes por WhatsApp, pon este número. Lo de tu salud, en Mensajes.</small></section>
-        <section class="bloque"><h2>Informe médico</h2><p class="${c.medico.ok === 1 ? 'hecho-t' : 'aviso'}">${ic(c.medico.ok === 1 ? 'ok' : 'ojo')}<span>${e(c.medico.t)}</span></p><button class="bot s" data-a="sube-informe">Subir ${c.ficha && c.ficha.informe_ruta ? 'uno nuevo' : 'informe'}</button></section>
+        <div class="dos par"><section class="bloque"><h2>Informe médico</h2><p class="${c.medico.ok === 1 ? 'hecho-t' : 'aviso'}">${ic(c.medico.ok === 1 ? 'ok' : 'ojo')}<span>${e(c.medico.t)}</span></p><button class="bot s" data-a="sube-informe">Subir ${c.ficha && c.ficha.informe_ruta ? 'uno nuevo' : 'informe'}</button></section>
         <section class="bloque"><h2>Lo que Dunia tiene en cuenta</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul><p>¿Falta algo o ha cambiado? <a href="#mensajes">Escríbeselo</a>.</p></section>
         ${N ? `<section class="bloque"><h2>Contraseña</h2>${fClave}</section>` : ''}
         <section class="bloque"><h2>Mis datos</h2><p>Solo los veis tú y Dunia${c.lleva ? `, y ${e(c.lleva)}, que lleva la cuenta` : ''}. Puedes pedir una copia, corregirlos o borrarlos cuando quieras.</p><div class="acc"><button class="bot s" data-a="copia-datos">Pedir una copia</button><button class="enl" data-a="borra-datos">Darme de baja</button></div>${ui.baja ? '<div class="aviso grave"><div><p><strong>Se borrarán tu cuenta, tu ficha, tus informes y tus mensajes. No se puede deshacer.</strong></p><div class="acc"><button class="bot p" data-a="baja-si">Sí, borrarlo todo</button><button class="bot s" data-a="borra-datos">No, me quedo</button></div></div></div>' : ''}</section></div>`); },
@@ -457,6 +455,7 @@
   if (!N) return pinta();
   const pre = new URLSearchParams(location.search).get('c');
   raiz.innerHTML = '<p class="cargando" role="status">Abriendo…</p>';
-  N.carga().catch(() => { ui.fallo = 'No hay conexión con el servidor. Recarga la página en un momento.'; }).then(() => { if (pre && !N.estado.rol) ui.alta = { ...altaBase(), cod: pre.toUpperCase().slice(0, 27) }; vista = Date.now(); pinta(); });
+  const tarda = setTimeout(() => { raiz.innerHTML = '<div class="cargando" role="alert"><p>Está tardando más de lo normal.</p><p><button class="bot" onclick="location.reload()">Probar otra vez</button></p></div>'; }, 8000);
+  N.carga().catch(() => { ui.fallo = 'No hay conexión con el servidor. Recarga la página en un momento.'; }).then(() => { clearTimeout(tarda); if (pre && !N.estado.rol) ui.alta = { ...altaBase(), cod: pre.toUpperCase().slice(0, 27) }; vista = Date.now(); pinta(); });
   setInterval(() => refresca(ui.chatDe ? 7000 : 18000), 4000); addEventListener('focus', () => refresca(3000));
 })();
