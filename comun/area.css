@@ -333,3 +333,12 @@ td small,th small{display:block;font-weight:400}td a{font-weight:700}tbody tr:ho
 @container(max-width:860px){.webp,.gest{grid-template-columns:minmax(0,1fr)}.secs{position:relative;top:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.secs button{flex:none;white-space:nowrap;border-left:0;border-bottom:4px solid var(--linea)}}
 @media(max-width:900px){.es-admin .cab nav{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}[data-tema] .es-admin .cab nav a{flex:0 0 84px;margin:0;min-height:62px}.wpie{bottom:62px}.q-acc{justify-content:flex-end}}
 @media(max-width:640px){.movs li{grid-template-columns:minmax(0,1fr) auto}.movs time{grid-column:1/-1}.c-l{grid-template-columns:minmax(0,1fr)}.c-l .bot{justify-self:start}.porh li{grid-template-columns:minmax(0,1fr)}.porh .bot{justify-self:start}}
+
+/* ============ Entrada ============ */
+.prim{display:grid;gap:10px;margin-top:34px;padding-top:28px;border-top:1px solid var(--linea)}.prim h2,.prim p{margin:0}.prim .bot{margin-top:8px}
+.wom .puerta.ini{background:linear-gradient(0deg,#c8771c 0 17%,transparent 17%),linear-gradient(112deg,transparent 0 34%,#ffe29a 34% 48%,transparent 48% 51%,#ffe29a 51% 65%,transparent 65%),var(--figf)}
+.wom .puerta.ini>header{background:none}
+.wom .puerta.ini main{align-self:center;width:min(calc(100% - 32px),480px);margin-block:12px 40px;padding:clamp(26px,4vw,44px);background:#fff}
+.wom .puerta.ini .bot{width:100%}
+.wom .puerta.ini{min-height:calc(100dvh - 30px)}.wom .puerta.ini .codigo input{font-size:clamp(1.1rem,5vw,1.4rem);letter-spacing:.02em;min-height:64px;padding:.4em .6em}
+@media(max-width:640px){.wom .puerta.ini{min-height:calc(100dvh - 48px)}}

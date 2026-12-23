@@ -1,6 +1,6 @@
 /* Panel de administración. Se suma al panel de la entrenadora: resumen, web, cuentas, actividad,
    catálogo de ejercicios y edición de cualquier ficha. Lo que se puede hacer lo decide la base de datos, no este archivo. */
-window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo }) => {
+window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo, WEB }) => {
   const M = N.admin, d = M.datos;
   const PAPEL = { cliente: 'Cliente', entrenadora: 'Entrenadora', admin: 'Administración' };
   Object.assign(ui, { seg: '', cta: '', clv: null, webS: 0, webB: {}, webH: null, regF: '', ejE: null });
@@ -28,7 +28,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
     return `${r.accion === 'INSERT' ? (ENVIA[r.tabla] ? 'Envió' : 'Creó') : r.accion === 'DELETE' ? 'Borró' : 'Cambió'} ${QUE[r.tabla] || r.tabla}`;
   }
   const detalle = r => r.accion === 'UPDATE' && /^(clientes|fichas|planes)$/.test(r.tabla) ? r.detalle.split(',').map(k => CAMPO[k] || k).join(', ') : r.tabla === 'web' ? etiqueta(r.detalle) : r.tabla === 'servicios' ? D.situaciones[r.detalle] || '' : r.tabla === 'perfiles' ? r.detalle.replace(/(admin|entrenadora)$/, x => PAPEL[x].toLowerCase()) : /^(ejercicios|cuenta)$/.test(r.tabla) ? r.detalle : '';
-  const movs = l => { if (!ui.webH && !ui.webP && l.some(r => r.tabla === 'web')) { ui.webP = 1; leeWeb().then(() => pinta()).catch(() => {}); } return lista(l); };
+  const movs = l => { if (WEB && !ui.webH && !ui.webP && l.some(r => r.tabla === 'web')) { ui.webP = 1; leeWeb().then(() => pinta()).catch(() => {}); } return lista(l); };
   const lista = l => l.length ? `<ol class="movs">${l.map(r => { const t = detalle(r); return `<li><time>${e(r.cuando)}</time><div><strong>${e(r.nombre)}</strong><p>${e(frase(r))}${t ? `: ${e(t)}` : ''}</p></div>${r.numero ? (cli(r.numero) ? `<a href="#d-cliente" data-a="abre" data-id="${e(r.numero)}">N.º ${e(r.numero)}</a>` : num(r.numero)) : '<span></span>'}</li>`; }).join('')}</ol>` : '<p class="vacio">Todavía no hay nada apuntado.</p>';
 
   function pendiente() {
@@ -39,7 +39,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
     if (!w.tel) falta.push('el teléfono');
     if (!w.foto) falta.push('la foto de Dunia');
     if (![1, 2, 3, 4].every(i => w[`tit.${i}d`] !== undefined)) falta.push('los datos de sus títulos');
-    if (falta.length) l.push(['A la web le faltan datos', `Quedan por poner ${falta.join(', ').replace(/, ([^,]*)$/, ' y $1')}`, '#a-web', 'Completar']);
+    if (WEB && falta.length) l.push(['A la web le faltan datos', `Quedan por poner ${falta.join(', ').replace(/, ([^,]*)$/, ' y $1')}`, '#a-web', 'Completar']);
     if (d.abierto) l.push(['El registro abierto de Supabase sigue encendido', 'Apaga «Allow new users to sign up». Sin código nadie ve nada, pero es mejor cerrarlo', `https://supabase.com/dashboard/project/${new URL(window.WR_NUBE.url).hostname.split('.')[0]}/auth/providers`, 'Abrir ajustes']);
     if (ej) l.push([`${ej} clientes son inventados`, 'Quítalos antes de trabajar con personas reales', '#d-clientes', 'Ver clientes']);
     l.push(['Faltan los textos legales', 'Aviso legal, privacidad y cookies. Los tiene que redactar un abogado antes de meter datos de salud', '', '']);
@@ -53,7 +53,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
       <div class="dos"><div class="pila"><section><h2>Por hacer</h2><ul class="porh">${pendiente().map(([t, s, h, b]) => `<li><div><strong>${e(t)}</strong><p>${e(s)}</p></div>${h ? `<a class="bot s" href="${e(h)}"${h[0] === '#' ? '' : ' target="_blank" rel="noopener noreferrer"'}>${b}</a>` : ''}</li>`).join('')}</ul></section>
       <section><h2>Últimos movimientos</h2>${movs(d.registro.slice(0, 6))}<p class="nota pri"><a href="#a-registro">Ver toda la actividad</a></p></section></div>
       <aside><section><h2>En cifras</h2><dl class="cifras">${[['Clientes con la ficha revisada', `${act} de ${c.length}`], ['Informes en siete días', d.cifras.informes], ['Mensajes en siete días', d.cifras.mensajes], ['Cuentas creadas', d.cuentas.length], ['Códigos sin usar', D.codigos.filter(k => k.e === 'Sin usar').length]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
-      <section><h2>Llamadas desde la web</h2>${llamadas()}</section>
+      ${WEB || d.llamadas.length ? `<section><h2>Llamadas desde la web</h2>${llamadas()}</section>` : ''}
       <section><h2>Copia de todo</h2><p>Descarga la base de datos entera en un archivo. Lleva datos de salud: guárdalo en un sitio seguro. Los informes médicos subidos no van dentro.</p><p class="arr"><button class="bot s" data-a="copia-todo">${ic('archivo')}Descargar copia</button></p></section></aside></div>`, 1); };
   A['copia-todo'] = () => guarda(async () => { const u = URL.createObjectURL(new Blob([JSON.stringify(await M.copia(), null, 2)], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = `womray-copia-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'Copia descargada');
 
@@ -122,7 +122,8 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
   /* ---------- textos de la web ----------
      Los campos salen de la propia página: todo lo que lleva data-w se puede cambiar. */
   async function leeWeb() {
-    const h = new DOMParser().parseFromString(await (await fetch('index.html', { cache: 'no-cache' })).text(), 'text/html');
+    if (!window.WR_TABLA) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = `${WEB}comun/tabla.js`; x.onload = ok; x.onerror = no; document.head.append(x); });
+    const h = new DOMParser().parseFromString(await (await fetch(`${WEB}index.html`, { cache: 'no-cache' })).text(), 'text/html');
     h.querySelectorAll('[data-w] br').forEach(b => b.replaceWith('\n'));
     const S = [...h.querySelectorAll('[data-ws]')].map(s => ({ t: s.dataset.ws, c: [...s.querySelectorAll('[data-w]')].filter(x => x.closest('[data-ws]') === s).map(x => ({ k: x.dataset.w, l: x.dataset.l, foto: x.dataset.tipo === 'foto', ayuda: x.dataset.ayuda || '', d: 'd' in x.dataset ? x.dataset.d : x.textContent.replace(/[ \t]+/g, ' ').trim() })) }));
     const T = window.WR_TABLA, tab = { t: 'Tabla de ejercicios', c: [] };
@@ -135,13 +136,13 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
   V['a-web'] = () => {
     if (!ui.webH) { leeWeb().then(pinta).catch(() => { di('No se ha podido leer la web', 1); pinta(); }); return marco('a-web', `${cabecera('Web', '')}<p class="vacio" role="status">Leyendo los textos…</p>`, 1); }
     const s = ui.webH[ui.webS];
-    return marco('a-web', `${cabecera('Web', 'Lo que publiques aquí lo ve cualquiera que entre en la web.', '<a class="bot s" href="index.html" target="_blank" rel="noopener">Ver la web</a>')}
-      <div class="webp"><nav class="secs" aria-label="Partes de la web">${ui.webH.map((x, i) => `<button data-a="webs" data-i="${i}"${i === ui.webS ? ' aria-current="true"' : ''}>${e(x.t)}${cambiado(x) ? '<small>Sin publicar</small>' : ''}</button>`).join('')}</nav>
+    return marco('a-web', `${cabecera('Web', 'La web está en trabajo y solo se ve en este ordenador.', '<a class="bot s" href="' + WEB + 'index.html" target="_blank" rel="noopener">Ver la web</a>')}
+      <div class="webp"><nav class="secs" aria-label="Partes de la web">${ui.webH.map((x, i) => `<button data-a="webs" data-i="${i}"${i === ui.webS ? ' aria-current="true"' : ''}>${e(x.t)}${cambiado(x) ? '<small>Sin guardar</small>' : ''}</button>`).join('')}</nav>
       <form data-f="web" class="fweb"><h2>${e(s.t)}</h2>${s.c.map(c => { const v = ui.webB[c.k] ?? valor(c), id = 'w-' + c.k.replace('.', '-');
         if (c.foto) return `<div class="campo"><span>${e(c.l)}</span>${d.web.foto ? `<img class="wfoto" src="${e(M.fotoUrl(d.web.foto))}" alt="Foto publicada">` : ''}<div class="acc"><button type="button" class="bot s" data-a="wfoto">${d.web.foto ? 'Cambiar la foto' : 'Subir una foto'}</button>${d.web.foto ? '<button type="button" class="enl" data-a="wfoto-no">Quitarla</button>' : ''}</div><small>${e(c.ayuda)}</small></div>`;
         const largo = Math.max(v.length, c.d.length) > 58 || /\n/.test(v + c.d);
         return `<div class="campo"><label for="${id}"><span>${e(c.l)}</span></label>${largo ? `<textarea id="${id}" data-wk="${c.k}" rows="${Math.min(6, Math.ceil(Math.max(v.length, 60) / 62) + (v.match(/\n/g) || []).length)}">${e(v)}</textarea>` : `<input id="${id}" data-wk="${c.k}" value="${e(v)}">`}${c.ayuda ? `<small>${e(c.ayuda)}</small>` : ''}${v !== c.d ? `<button type="button" class="enl" data-a="worig" data-k="${c.k}">Volver al texto original</button>` : ''}</div>`; }).join('')}
-      <div class="wpie"><button class="bot">Publicar cambios</button></div></form></div>`, 1); };
+      <div class="wpie"><button class="bot">Guardar cambios</button></div></form></div>`, 1); };
   A.webs = b => { ui.webS = +b.dataset.i; pinta(`[data-a=webs][data-i="${b.dataset.i}"]`); };
   A.worig = b => { ui.webB[b.dataset.k] = ui.webH.flatMap(s => s.c).find(c => c.k === b.dataset.k).d; pinta(`[data-wk="${b.dataset.k}"]`); };
   A.wfoto = async () => { const a = await eligeArchivo('image/jpeg,image/png,image/webp'); if (a) guarda(() => M.foto(a), 'Foto publicada'); };
@@ -152,6 +153,6 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
       if (c.k === 'horas' && !/^(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?$/.test(v)) { di('Escribe las horas así: 09:30, 17:00', 1); return pinta('#w-horas'); }
       if (v.length > 1500) { di(`«${c.l}» es demasiado largo`, 1); return pinta(); }
       if (v === c.d) { if (d.web[c.k] !== undefined) quita.push(c.k); } else if (v !== d.web[c.k]) pon.push({ clave: c.k, valor: v }); }
-    if (!pon.length && !quita.length) { s.c.forEach(c => delete ui.webB[c.k]); di('No hay nada que publicar'); return pinta(); }
-    guarda(async () => { await M.web(pon, quita); s.c.forEach(c => delete ui.webB[c.k]); }, 'Publicado'); };
+    if (!pon.length && !quita.length) { s.c.forEach(c => delete ui.webB[c.k]); di('No hay cambios que guardar'); return pinta(); }
+    guarda(async () => { await M.web(pon, quita); s.c.forEach(c => delete ui.webB[c.k]); }, 'Guardado'); };
 };

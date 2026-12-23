@@ -1,2 +1,6 @@
 # Notas de investigación: valoran webs de empresas reales, no se publican
 research_notes/
+
+# La web pública está en trabajo: solo se ve en local
+web/
+.claude/

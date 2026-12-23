@@ -11,6 +11,7 @@
 (function () {
   var ruta;
   try { ruta = decodeURIComponent(location.pathname); } catch (e) { return; }
+  if (/^\/dunia\/(maquetas|demo\.html)/.test(ruta)) { location.replace('/dunia/' + location.search + (/^#(codigo|entrar)$/.test(location.hash) ? location.hash : '')); return; }
   var limpia = ruta.replace(/[\s*_.,;:!?'"`´<>()\[\]«»“”‘’…]+$/, '');
   if (limpia !== ruta && /^\/dunia(\/|$)/.test(limpia)) location.replace(encodeURI(limpia) + location.search + location.hash);
 })();
@@ -25,7 +26,7 @@ a:focus-visible { outline: 3px solid #22124a; outline-offset: 3px; }
 </head>
 <body>
 <h1>Esta dirección no existe</h1>
-<p>Puede que el enlace se haya copiado mal. Desde aquí llegas a la web.</p>
+<p>Puede que el enlace se haya copiado mal. Desde aquí puedes entrar.</p>
 <a href="/dunia/">Ir a Wom_Ray</a>
 </body>
 </html>

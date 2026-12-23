@@ -1,26 +1,24 @@
 # Wom_Ray
 
-Web de entrenamiento para embarazadas y entrenamiento funcional y personal.
+Entrenamiento para embarazadas y entrenamiento funcional y personal con Dunia.
 
 Está en pruebas. Las personas que aparecen son inventadas: no metas datos de salud reales todavía.
 
-## Cómo verla
+## Qué hay publicado
 
-Abre `index.html` en el navegador. No hay que instalar nada.
+El enlace abre la entrada: correo y contraseña, y un botón para registrarse con un código. Según la cuenta, se ve un panel u otro:
 
-- **La web** (`index.html`): lo que ve cualquiera que entra.
-- **Área privada** (`area.html`): con cuenta y base de datos. Para registrarse hace falta un código que crea la entrenadora.
-- **Administración**: la misma `area.html`, si la cuenta es de administración. Lleva cuentas, textos de la web, ejercicios, fichas y registro de cambios.
-- **Demostración** (`demo.html`): el área privada sin cuenta, con datos de ejemplo que vuelven a su sitio al recargar.
+- **Cliente:** su plan, sus informes y sus mensajes.
+- **Entrenadora:** sus clientes, los códigos y los planes.
+- **Administración:** todo lo anterior, más cuentas, ejercicios, fichas y registro de cambios.
 
-| Carpeta | Qué hay |
+| Archivo | Qué es |
 |---|---|
-| `comun/` | Estilos y código de la web y del área privada |
-| `maquetas/index.html` | Página de trabajo para comparar las propuestas de diseño |
-| `maquetas/a-pista/`, `b-programa/`, `c-patio/` | Las tres propuestas de las que sale |
-| `maquetas/definitiva/` | Solo redirige las direcciones antiguas a las nuevas |
+| `index.html` | La entrada y los tres paneles |
+| `area.html` | Redirige la dirección antigua |
+| `comun/` | Estilos y código |
 
-En la demostración, el desplegable «Ver como» cambia entre clientes y el panel de Dunia. Al recargar, todo vuelve a los datos de ejemplo.
+La web pública está en trabajo y no se publica. Vive en la carpeta `web/`, solo en local.
 
 ## Base de datos
 
@@ -38,4 +36,4 @@ La clave de `config.js` es pública a propósito. Lo que protege los datos son l
 
 ## Al publicar cambios
 
-Sube el número de `?v=` en `index.html`, `area.html` y `demo.html`. Así los navegadores no mezclan archivos viejos y nuevos.
+Sube el número de `?v=` en `index.html`. Así los navegadores no mezclan archivos viejos y nuevos.
