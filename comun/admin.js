@@ -23,7 +23,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num,
     if (r.accion === 'DESBLOQUEO') return 'Desbloqueó una cuenta';
     if (r.accion === 'BORRADO') return 'Borró una cuenta y todos sus datos';
     if (r.accion === 'BAJA') return 'Se dio de baja y se borraron sus datos';
-    if (r.rol === 'sistema' && r.tabla === 'clientes') return r.accion === 'INSERT' ? 'Alta terminada con un código' : 'Cambio en una ficha';
+    if (r.rol === 'sistema' && r.tabla === 'clientes') return r.accion === 'INSERT' ? 'Alta terminada con un código' : r.accion === 'DELETE' ? 'Ficha borrada' : 'Cambio en una ficha';
     if (r.tabla === 'web') return r.accion === 'DELETE' ? 'Volvió al texto original en la web' : 'Cambió la web';
     return `${r.accion === 'INSERT' ? (ENVIA[r.tabla] ? 'Envió' : 'Creó') : r.accion === 'DELETE' ? 'Borró' : 'Cambió'} ${QUE[r.tabla] || r.tabla}`;
   }
