@@ -1,7 +1,7 @@
 /* Programaciones: calendario por meses con lo que se ha mandado a cada cliente, y la semana de cada uno.
    Lo pasado y lo ya hecho solo se mira. Quien lo impide de verdad es la base de datos. */
-window.WR_PROGRAMA = ({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, cabecera, guarda, pinta, ve, di, DIAS, suma, nDia, lunesDe, fch, diaLargo, nuevaEd, estado }) => {
-  Object.assign(ui, { mes: '', dia: '', progC: '', progL: '', quitaE: '' });
+window.WR_PROGRAMA = ({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, cabecera, guarda, pinta, ve, di, DIAS, suma, nDia, lunesDe, fch, diaLargo, nuevaEd, estado, ESF }) => {
+  Object.assign(ui, { mes: '', dia: '', progC: '', progL: '', quitaE: '', abre: '' });
   const hoy = () => D.hoy.iso, ymDe = f => f.slice(0, 7), semana = l => DIAS.map((_, i) => suma(l, i));
   const mesMas = (ym, n) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
   const rejilla = ym => { const a = lunesDe(`${ym}-01`), z = suma(lunesDe(suma(`${mesMas(ym, 1)}-01`, -1)), 6), l = []; for (let f = a; f <= z; f = suma(f, 1)) l.push(f); return l; };
@@ -29,13 +29,18 @@ window.WR_PROGRAMA = ({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, ca
   };
 
   /* ---------- calendario ---------- */
-  const ficha = x => `<a href="#d-cliente" data-a="abre" data-id="${e(x.cid)}">${e(cli(x.cid).nombre)} ${e(cli(x.cid).apellidos)}</a>`;
   const botones = x => {
     if (ui.quitaE === x.id) return `<div class="aviso grave seg" role="alert"><div><p><strong>¿Quitar «${e(x.nombre)}» del ${e(fch(x.fecha, { weekday: 'long', day: 'numeric' }))}?</strong></p><div class="acc"><button class="bot p" data-a="prog-quita" data-id="${e(x.id)}">Sí, quitar</button><button class="bot s" data-a="prog-duda" data-id="">No</button></div></div></div>`;
-    return `<div class="acc">${x.fecha >= hoy() && !x.hecho ? `<button class="enl" data-a="prog-edita" data-id="${e(x.id)}">Ajustar</button><button class="enl" data-a="prog-duda" data-id="${e(x.id)}">Quitar</button>` : `<button class="enl" data-a="prog-otra" data-id="${e(x.id)}">Usar otra vez</button>`}</div>`;
+    return `<div class="acc">${x.fecha >= hoy() && !x.hecho ? `<button class="enl" data-a="prog-edita" data-id="${e(x.id)}">Ajustar</button><button class="enl" data-a="prog-duda" data-id="${e(x.id)}">Quitar</button>` : `<button class="enl" data-a="prog-otra" data-id="${e(x.id)}">Usar otra vez</button>`}${location.hash === '#d-programa' ? `<a class="enl" href="#d-cliente" data-a="abre" data-id="${e(x.cid)}">Ver ficha</a>` : ''}</div>`;
   };
   const marca = x => { const t = estado(x); return `<span class="est ${{ Hecho: 'si', 'Sin hacer': 'no' }[t] || ''}">${t === 'Hecho' ? ic('ok') : ''}${t}</span>`; };
-  const contenido = x => `<p>${e(x.nombre)}. ${nEj(x)}</p><p class="ej">${x.plan.map(p => e((D.ejercicios[p.ej] || { n: 'Ejercicio' }).n)).join(', ')}</p>`;
+  /* cada persona del día se despliega con su entrenamiento. Solo una abierta a la vez */
+  const comoFue = x => { const r = x.hecho && cli(x.cid).informes.findLast(y => y.fecha === x.fecha); return r ? `<div class="en-r"><h4>Cómo le fue</h4><p>Esfuerzo ${r.e}, ${ESF[r.e]}. ${r.m ? `Molestia ${r.m} en ${e((r.z || 'zona sin indicar').toLowerCase())}${r.en ? `, con «${e(r.en)}»` : ''}` : 'Sin molestias'}</p>${r.n ? `<blockquote>${e(r.n)}</blockquote>` : ''}</div>` : ''; };
+  /* «Con pesa rusa» sobra si el material ya dice «Pesa rusa de 16 kg» */
+  const como = p => { const m = p.mat && p.mat !== 'Sin material' ? p.mat : '', sobra = { pesa: /pesa/i, cajon: /caj/i }[p.base]; return [sobra && sobra.test(m) ? '' : D.bases[p.base], m, p.des ? `descanso ${p.des} s` : ''].filter(Boolean).map(e).join(' · '); };
+  const detalle = x => `<div class="en-d" id="en-${e(x.id)}"><ol>${x.plan.map(p => `<li><strong>${e((D.ejercicios[p.ej] || { n: 'Ejercicio' }).n)}</strong><b>${p.series} × ${e(p.reps)}</b><small>${como(p)}</small>${p.nota ? `<small>${e(p.nota)}</small>` : ''}</li>`).join('')}</ol>
+      ${x.frase ? `<p class="en-f"><strong>Frase final:</strong> ${e(x.frase)}</p>` : ''}${comoFue(x)}${botones(x)}</div>`;
+  const persona = x => { const ab = ui.abre === x.id, c = cli(x.cid); return `<li class="${ab ? 'ab' : ''}"><button class="en-b" data-a="prog-abre" data-id="${e(x.id)}" aria-expanded="${ab}" aria-controls="en-${e(x.id)}"><span><strong>${e(c.nombre)} ${e(c.apellidos)}</strong>${marca(x)}</span><span>${e(x.nombre)}. ${nEj(x)}</span>${ic(ab ? 'sube' : 'baja')}</button>${ab ? detalle(x) : ''}</li>`; };
 
   V['d-programa'] = () => {
     if (!ui.mes) { ui.mes = ymDe(hoy()); ui.dia = hoy(); }
@@ -46,10 +51,11 @@ window.WR_PROGRAMA = ({ N, D, V, A, X, ui, raiz, e, ic, num, tag, cli, marco, ca
       <div class="prog"><section class="cal" aria-label="Calendario"${filas ? '' : ' aria-busy="true"'}>
         <header><h2 aria-live="polite">${t[0].toUpperCase() + t.slice(1)} de ${ui.mes.slice(0, 4)}</h2>${ui.mes === ymDe(hoy()) ? '' : '<button class="enl" data-a="mes" data-d="0">Volver a hoy</button>'}<div><button data-a="mes" data-d="-1" aria-label="Mes anterior">${ic('izq')}</button><button data-a="mes" data-d="1" aria-label="Mes siguiente">${ic('der')}</button></div></header>
         <table><thead><tr>${DIAS.map(d => `<th scope="col"><abbr title="${d}">${d.slice(0, 3)}</abbr></th>`).join('')}</tr></thead><tbody>${Array.from({ length: g.length / 7 }, (_, i) => `<tr>${g.slice(i * 7, i * 7 + 7).map(celda).join('')}</tr>`).join('')}</tbody></table></section>
-      <section class="diap" aria-live="polite">${!ui.dia ? '<p class="vacio">Pulsa un día para ver sus entrenamientos.</p>' : `<h2>${diaLargo(ui.dia)}</h2>${sel.length ? `<p class="res">${sel.length} ${sel.length === 1 ? 'entrenamiento' : 'entrenamientos'}${ui.dia <= hoy() ? `, ${hechos} ${hechos === 1 ? 'hecho' : 'hechos'}` : ''}</p><ul>${sel.map(x => `<li><div class="en-t"><strong>${ficha(x)}</strong>${marca(x)}</div>${contenido(x)}${botones(x)}</li>`).join('')}</ul>` : `<p class="vacio">${filas ? 'No hay ningún entrenamiento este día.' : 'Cargando…'}</p>`}${ui.dia >= hoy() ? `<button class="bot s" data-a="prog-nueva">Programar esta semana</button>` : ''}`}</section></div>`, 1);
+      <section class="diap" aria-live="polite">${!ui.dia ? '<p class="vacio">Pulsa un día para ver sus entrenamientos.</p>' : `<h2>${diaLargo(ui.dia)}</h2>${sel.length ? `<p class="res">${sel.length} ${sel.length === 1 ? 'entrenamiento' : 'entrenamientos'}${ui.dia <= hoy() ? `, ${hechos} ${hechos === 1 ? 'hecho' : 'hechos'}` : ''}</p><ul>${sel.map(persona).join('')}</ul>` : `<p class="vacio">${filas ? 'No hay ningún entrenamiento este día.' : 'Cargando…'}</p>`}${ui.dia >= hoy() ? `<button class="bot s" data-a="prog-nueva">Programar esta semana</button>` : ''}`}</section></div>`, 1);
   };
   A.mes = b => { const d = +b.dataset.d; ui.mes = d ? mesMas(ui.mes, d) : ymDe(hoy()); ui.dia = ui.mes === ymDe(hoy()) ? hoy() : ''; ui.quitaE = ''; pinta(d ? `[data-a=mes][data-d="${d}"]` : ''); };
   A.dia = b => { ui.dia = b.dataset.f; ui.mes = ymDe(ui.dia); ui.quitaE = ''; pinta(`[data-a=dia][data-f="${ui.dia}"]`); const p = raiz.querySelector('.diap'); if (p.getBoundingClientRect().top > innerHeight - 160) p.scrollIntoView({ block: 'center' }); };
+  A['prog-abre'] = b => { ui.abre = ui.abre === b.dataset.id ? '' : b.dataset.id; ui.quitaE = ''; pinta(`[data-a="prog-abre"][data-id="${b.dataset.id}"]`); };
   A['prog-duda'] = b => { ui.quitaE = b.dataset.id; pinta(); };
   const fila = id => D.mes.filas.find(x => x.id === id);
   A['prog-quita'] = b => { const x = fila(b.dataset.id); ui.quitaE = ''; if (N) return guarda(() => N.quitaEntreno(x.id), 'Entrenamiento quitado'); const c = cli(x.cid); c.semana = c.semana.filter(y => y.id !== x.id); D.mes = null; di('Entrenamiento quitado'); pinta(); };

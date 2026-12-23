@@ -70,7 +70,7 @@ window.NUBE = (() => {
         resp: Array.isArray(f.respuestas) ? f.respuestas : [], ficha: f,
         plan: q ? q.ejercicios : [], sesion: q ? q.nombre : '', notaPlan: q ? q.nota : '', frase: q ? q.frase : '', minutos: q ? q.minutos : 0, planUid: q ? q.id : '',
         semana: prog.filter(x => x.cliente_id === c.id).map(x => ({ ...entreno(x), hecho: i.some(y => y.fecha === x.fecha) })),
-        informes: i.map(x => ({ f: corta(f12(x.fecha)), e: x.esfuerzo, m: x.molestia, z: x.zona, n: x.texto, en: x.ejercicio, uid: x.id })),
+        informes: i.map(x => ({ fecha: x.fecha, f: corta(f12(x.fecha)), e: x.esfuerzo, m: x.molestia, z: x.zona, n: x.texto, en: x.ejercicio, uid: x.id })),
         mensajes: m.map(x => ({ d: x.de === 'entrenadora' ? 1 : 0, t: x.texto, h: hace(x.creado), ts: x.creado, uid: x.id })),
         planes: pl.filter(x => x.cliente_id === c.id).map(x => ({ uid: x.id, f: corta(x.creado), n: x.nombre, k: x.ejercicios.length })),
         citas: ct.map(x => ({ id: x.id, dia: cuando(x.cuando), hora: hora(x.cuando), t: x.titulo, enlace: x.enlace })),
