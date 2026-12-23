@@ -32,3 +32,4 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 .reserva .fin{display:grid;gap:10px;justify-items:start}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 @media(max-width:500px){html{scrollbar-width:none}}
+.reserva .av{font-weight:700}.reserva .av:empty{display:none}

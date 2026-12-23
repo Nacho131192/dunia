@@ -304,3 +304,9 @@ td small,th small{display:block;font-weight:400}td a{font-weight:700}tbody tr:ho
   .brindis{bottom:86px}.stop{bottom:62px}.stop .bot.p{width:100%}
 }
 @media(max-width:500px){html{scrollbar-width:none}}
+.ocupado{cursor:progress}.ocupado button,.ocupado .bot{pointer-events:none;opacity:.6}
+.cargando{padding:18vh 24px;text-align:center;font:500 1.125rem/1.4 var(--f)}
+.quien .enl{min-height:32px;font-size:.9375rem;justify-content:inherit}
+.llam li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--linea)}.llam p{color:var(--tinta2)}
+.fnotas{display:grid;gap:10px;justify-items:start}.citas{margin-top:36px;max-width:820px}.fcita{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end;margin-top:18px}
+.hoyen .enl{min-height:0}.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

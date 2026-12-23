@@ -18,8 +18,12 @@ window.EJS = [['remo', 'Remo con banda'], ['sentarse', 'Sentarse y levantarse'],
   const fiesta = x => (x.getMonth() === 11 && x.getDate() > 23) || (x.getMonth() === 0 && x.getDate() < 7);
   while (dias.length < 5) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 && !fiesta(d)) dias.push(new Date(d)); }
   const HORAS = ['9:30', '11:00', '13:15', '17:00', '18:30'];
-  const lleno = (i, j) => (i * 3 + j * 2) % 7 === 0;
+  const lleno = (i, j) => C ? ocupadas.has(exacta(i, HORAS[j])) : (i * 3 + j * 2) % 7 === 0;
   const dia = (x, l) => x.toLocaleDateString('es-ES', l ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '');
+  /* Con config.js la reserva se guarda en la base de datos. Sin él, es una simulación. */
+  const C = window.WR_NUBE, ocupadas = new Set();
+  const rpc = (f, c) => fetch(`${C.url}/rest/v1/rpc/${f}`, { method: 'POST', headers: { apikey: C.clave, 'Content-Type': 'application/json' }, body: JSON.stringify(c || {}) });
+  const exacta = (k, h) => { const x = dias[k], s = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}T${h.padStart(5, '0')}:00`, u = new Date(s + 'Z'), z = new Date(u.toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).replace(' ', 'T') + 'Z'); return new Date(2 * u - z).toISOString(); };
   const estrecho = matchMedia('(max-width:760px)');
   const monta = el => {
     let i = 0;
@@ -30,12 +34,16 @@ window.EJS = [['remo', 'Remo con banda'], ['sentarse', 'Sentarse y levantarse'],
       <fieldset data-h><legend>Hora</legend>${horas()}</fieldset>`;
     el.innerHTML = `<form class="reserva">${huecos}
       ${frase ? '' : `<div class="par"><label class="c" for="rv-n">Nombre<input id="rv-n" name="nombre" autocomplete="given-name" required></label><label class="c" for="rv-t">Teléfono<input id="rv-t" name="tel" type="tel" autocomplete="tel" required></label></div>`}
-      <p>No hace falta que cuentes aquí nada de tu salud. Lo hablamos en la llamada.</p><div><button class="bot">Reservar la llamada</button></div></form>`;
+      <p>No hace falta que cuentes aquí nada de tu salud. Lo hablamos en la llamada.</p><p class="av" role="alert"></p><div><button class="bot">Reservar la llamada</button></div></form>`;
     const f = el.firstElementChild;
     f.addEventListener('change', ev => { if (ev.target.name === 'dia') { i = +ev.target.value; f.querySelector('[data-h]').innerHTML = frase ? opH() : `<legend>Hora</legend>${horas()}`; } });
-    f.addEventListener('submit', ev => { ev.preventDefault(); const q = new FormData(f); if (tabla) { const [k, h] = q.get('hueco').split('|'); i = +k; q.set('hora', h); } const p = document.createElement('div'); p.className = 'reserva'; p.innerHTML = '<div class="fin" role="status" tabindex="-1"><h3></h3><p></p><p>Esto es una maqueta: no se ha enviado nada.</p></div>'; p.querySelector('h3').textContent = `Hablamos el ${dia(dias[i], 1)} a las ${q.get('hora')}`; p.querySelector('p').textContent = `${q.get('nombre')}, te llamaré al ${q.get('tel')}. Serán unos veinte minutos.`; el.replaceChildren(p); p.firstElementChild.focus(); });
+    f.addEventListener('submit', async ev => { ev.preventDefault(); const q = new FormData(f); if (tabla) { const [k, h] = q.get('hueco').split('|'); i = +k; q.set('hora', h); }
+      if (C) { const b = f.querySelector('.bot'), av = f.querySelector('.av'); if (b.disabled) return; b.disabled = true; av.textContent = ''; let x = null; try { const r = await rpc('reservar_llamada', { p_nombre: q.get('nombre'), p_telefono: q.get('tel'), p_cuando: exacta(i, q.get('hora')) }); if (!r.ok) x = (await r.json()).message || 'error'; } catch { x = 'red'; } b.disabled = false; if (x) { av.textContent = { ocupada: 'Esa hora se acaba de ocupar. Elige otra.', repetida: 'Ya tienes dos llamadas reservadas con ese teléfono.', espera: 'Ahora mismo hay demasiadas reservas. Prueba dentro de un rato.', fecha: 'Esa hora ya no se puede reservar. Elige otra.' }[x] || (/telefono/.test(x) ? 'Revisa el teléfono.' : 'No se ha podido reservar. Prueba otra vez o escribe por WhatsApp.'); return; } }
+      const p = document.createElement('div'); p.className = 'reserva'; p.innerHTML = `<div class="fin" role="status" tabindex="-1"><h3></h3><p></p>${C ? '' : '<p>Esto es una maqueta: no se ha enviado nada.</p>'}</div>`; p.querySelector('h3').textContent = `Hablamos el ${dia(dias[i], 1)} a las ${q.get('hora')}`; p.querySelector('p').textContent = `${q.get('nombre')}, te llamaré al ${q.get('tel')}. Serán unos veinte minutos.`; el.replaceChildren(p); p.firstElementChild.focus(); });
   };
-  document.querySelectorAll('[data-reserva]').forEach(el => { monta(el); if (el.dataset.reserva) estrecho.addEventListener('change', () => monta(el)); });
+  const todas = () => document.querySelectorAll('[data-reserva]').forEach(monta);
+  todas(); estrecho.addEventListener('change', todas);
+  if (C) rpc('horas_ocupadas').then(r => r.json()).then(l => { if (Array.isArray(l) && l.length) { l.forEach(x => ocupadas.add(new Date(x).toISOString())); todas(); } }).catch(() => {});
   const b = document.querySelector('[data-menu]'), n = document.getElementById('nav');
   b?.addEventListener('click', () => { const a = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', a); n.classList.toggle('abierto', a); });
   n?.addEventListener('click', ev => { if (ev.target.closest('a')) { b?.setAttribute('aria-expanded', false); n.classList.remove('abierto'); } });

@@ -1,6 +1,7 @@
 /* Datos de ejemplo de la maqueta. Todas las personas son inventadas. */
 window.WR = {
-  hoy: { dia: 'Miércoles 13 de enero', n: 3 },
+  hoy: { dia: 'Miércoles 13 de enero', n: 3, lunes: new Date(Date.UTC(2027, 0, 11, 12)), corta: '13 ene', larga: '13 de enero' },
+  llamadas: [{ id: '1', nombre: 'Lucía', tel: '600 000 000', dia: 'Jueves 14 de enero', hora: '11:00' }],
 
   bases: { pie: 'De pie', silla: 'En una silla', apoyo: 'Con apoyo delante', pelota: 'En la pelota', suelo: 'En el suelo', ruedas: 'En silla de ruedas', pareja: 'Con acompañante', pesa: 'Con pesa rusa', cajon: 'Con un cajón', plancha: 'En plancha' },
 
