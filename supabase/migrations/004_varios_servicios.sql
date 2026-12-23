@@ -1,5 +1,5 @@
 -- Cada cliente puede tener varios servicios, y administración puede crear servicios nuevos.
--- Primera parte: se añade lo nuevo sin quitar lo viejo, para no romper la versión publicada.
+-- La lista completa está en «servicios». «servicio» se conserva como el principal y lo calcula la base de datos.
 
 -- ---------- catálogo de servicios ----------
 alter table public.servicios drop constraint servicios_servicio_check;
