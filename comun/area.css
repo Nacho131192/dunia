@@ -226,78 +226,40 @@ td small,th small{display:block;font-weight:400}td a{font-weight:700}tbody tr:ho
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ============ A. Pista ============ */
-[data-tema=pista]{
-  --f:"Archivo",Arial,sans-serif;--fondo:#fff;--panel:#fff;--panel2:#eef4f0;--suave:#dcebe2;--tinta:#0b2a20;--tinta2:#48655a;--linea:#c8d8cf;--borde:#7f998d;
-  --acento:#0f5b46;--acento2:#0a4333;--acentot:#fff;--aviso:#b3340f;--avisof:#fdebe3;--bien:#0f7a4f;--foco:#d4542a;--sel:#ffc629;--selt:#0b2a20;--dato:#0f5b46;
-  --fig:#fff;--fig2:#8dbba9;--figf:#0f5b46;--figo:#ffc629;--figb:#ff9a7a;--carne:#d4542a;--carnet:#fff;
-  --c-per:#e0a400;--c-emb:#8b6fd6;--c-pos:#0b2a20;
-  --rb:2px;--rc:2px;--rp:0;--rchat:2px;
-  --h1:800 clamp(1.9rem,3.1vw,2.7rem)/1.05 var(--f);--h1b:800 1.6rem/1.1 var(--f);--h2:700 1.2rem/1.2 var(--f);--h3:700 1.0625rem/1.3 var(--f);--fb:700 1rem/1.2 var(--f);--fm:800 1.35rem/1 var(--f);--fnum:800 3.6rem/1 var(--f)}
-[data-tema=pista] :is(h1,.rep,.marca,.carne strong,.codigo input,.sh-t h2){font-stretch:120%}
-[data-tema=pista] .carne{background:#b8421b}
-[data-tema=pista] .cab{display:flex;flex-wrap:wrap;align-items:center;gap:0 32px;padding:0 clamp(16px,3.4vw,52px);background:var(--acento);color:#fff;border-bottom:5px solid #fff;box-shadow:0 5px 0 var(--acento)}
-[data-tema=pista] .cab nav{display:flex;gap:0 6px;margin-right:auto}
-[data-tema=pista] .cab nav a{min-height:66px;padding:4px 14px 0;border-bottom:4px solid transparent;font-weight:600}[data-tema=pista] .cab nav a:hover{border-color:#8dbba9}[data-tema=pista] .cab nav [aria-current]{border-color:#ffc629}
-[data-tema=pista] .quien{text-align:right;padding:8px 0}
-[data-tema=pista] main{margin-inline:auto}
-[data-tema=pista] .escena::before{content:"";position:absolute;left:50%;bottom:-46%;width:92%;aspect-ratio:1;translate:-50% 0;border:3px solid #2f7a63;border-radius:50%}
-[data-tema=pista] .escena::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff}
-[data-tema=pista] .puerta>header{background:var(--acento);color:#fff;border-bottom:5px solid #fff;box-shadow:0 5px 0 var(--acento)}
-
-/* ============ B. Programa ============ */
-[data-tema=programa]{
-  --f:"Atkinson Hyperlegible Next",Verdana,sans-serif;--t:17px;--fondo:#fff;--panel:#fff;--panel2:#f1f2f2;--suave:#e4f3fb;--tinta:#111;--tinta2:#55595c;--linea:#d5d8da;--borde:#8b9195;
-  --acento:#111;--acento2:#005c8f;--acentot:#fff;--aviso:#b5260b;--avisof:#ffeadb;--bien:#23791f;--foco:#0077b8;--sel:#5bbdeb;--selt:#111;--dato:#0077b8;
-  --fig:#111;--fig2:#4a7f9a;--figf:#8fd2f3;--figo:#fff;--figb:#d6300b;--carne:#8fd2f3;--carnet:#111;
-  --c-per:#5bbdeb;--c-emb:#f58220;--c-pos:#f3c613;
-  --rb:26px;--rc:6px;--rp:6px;--rchat:14px;--wl:700;
-  --h1:700 clamp(1.9rem,2.9vw,2.6rem)/1.1 var(--f);--h1t:-.015em;--h1b:700 1.6rem/1.15 var(--f);--h2:700 1.25rem/1.25 var(--f);--h3:700 1.0625rem/1.3 var(--f);--fb:700 1rem/1.2 var(--f);--fm:800 1.4rem/1 var(--f);--fnum:800 3.6rem/1 var(--f)}
-[data-tema=programa] .app{display:grid;grid-template-columns:104px minmax(0,1fr);min-height:calc(100dvh - 48px)}
-[data-tema=programa] .cab{display:flex;flex-direction:column;align-items:center;gap:22px;padding:20px 0;border-right:1px solid var(--linea);position:sticky;top:0;height:calc(100dvh - 48px)}
-[data-tema=programa] .cab .marca{font-size:1.02rem}
-[data-tema=programa] .cab nav{display:grid;width:100%;margin-bottom:auto}
-[data-tema=programa] .cab nav a{flex-direction:column;gap:3px;padding:12px 4px;font-size:.875rem;text-align:center;position:relative}[data-tema=programa] .cab nav a:hover{background:var(--panel2)}[data-tema=programa] .cab nav [aria-current]{background:var(--figf);font-weight:700}
-[data-tema=programa] .cab .cuenta{position:absolute;top:6px;right:22px}
-[data-tema=programa] .quien{text-align:center;font-size:.9375rem;padding:0 4px}[data-tema=programa] .quien span{font-size:.8125rem}
-[data-tema=programa] .cab nav .ic{width:26px;height:26px}
-[data-tema=programa] .pasos li{border-top-width:10px}
-
-/* ============ C. Patio ============ */
-[data-tema=patio]{
-  --f:"Ysabeau Office",Optima,Candara,sans-serif;--t:18px;--fondo:#fff;--panel:#fff;--panel2:#f5effb;--suave:#ffe9ad;--tinta:#22124a;--tinta2:#5f5283;--linea:#ddd3ea;--borde:#9384b5;
-  --acento:#2c2a94;--acento2:#22124a;--acentot:#fff;--aviso:#b01f45;--avisof:#ffecd6;--bien:#1f7a5c;--foco:#c2447a;--sel:#ffd978;--selt:#22124a;--dato:#2c2a94;
-  --fig:#22124a;--fig2:#5b3a86;--figf:#f4b93a;--figo:#fffaf0;--figb:#c92f5f;--carne:#2c2a94;--carnet:#fff;
-  --c-per:#d9472f;--c-emb:#2c2a94;--c-pos:#8f8be0;
-  --rb:0;--rc:0;--rp:0;--rchat:0;
-  --h1:600 clamp(2.1rem,3.4vw,3.1rem)/1.05 var(--f);--h1t:-.015em;--h1b:600 1.9rem/1.1 var(--f);--h2:700 1.375rem/1.2 var(--f);--h3:700 1.125rem/1.3 var(--f);--fb:700 1.0625rem/1.2 var(--f);--fm:700 1.6rem/1 var(--f);--fnum:600 4rem/1 var(--f)}
-[data-tema=patio] .app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:calc(100dvh - 48px)}
-[data-tema=patio] :not(svg,svg *){font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"calt" 0,"dlig" 0,"swsh" 0}
-[data-tema=patio] .fg-r.fg-brazo{fill:#4b38a8}
-[data-tema=patio] .cab{display:flex;flex-direction:column;gap:30px;padding:26px 0 26px 26px;position:sticky;top:0;height:calc(100dvh - 48px);color:var(--tinta);background:linear-gradient(112deg,transparent 0 58%,#ffd978 58% 84%,transparent 84%) 0 0/100% 100%,var(--figf)}
-[data-tema=patio] .cab nav{display:grid;gap:2px;margin-bottom:auto}
-[data-tema=patio] .cab nav a{padding:0 16px;font-weight:600}[data-tema=patio] .cab nav a:hover{background:#ffffff59}[data-tema=patio] .cab nav [aria-current]{background:#fff}
-[data-tema=patio] .cab .quien span{opacity:1}
-[data-tema=patio] .escena{background:linear-gradient(0deg,#c8771c 0 20%,transparent 20%),linear-gradient(108deg,transparent 0 30%,#ffe29a 30% 47%,transparent 47% 50%,#ffe29a 50% 67%,transparent 67%),var(--figf)}
-[data-tema=patio] .escena .fig{padding-bottom:clamp(14px,2.2vw,30px)}
-[data-tema=patio] .puerta>header{background:var(--figf)}
-
-
-/* ============ Definitiva: patio con titulares de pista y línea en el suelo ============ */
-[data-tema].wom{--ta:"Archivo",Arial,sans-serif;--figb:#c92f5f;
-  --h1:800 clamp(1.85rem,2.9vw,2.6rem)/1.05 var(--ta);--h1t:-.022em;--h1b:800 1.55rem/1.1 var(--ta);--fm:800 1.3rem/1 var(--ta);--fmt:-.02em;--fnum:800 3.5rem/1 var(--ta);
-  --c-per:#e0a400;--c-emb:#f07f8f;--c-pos:#ff9f66}
-.wom :is(h1,.rep,.marca,.carne strong,.codigo input,.sh-t h2){font-stretch:116%}
-.wom .escena{background:linear-gradient(0deg,transparent 7%,#f07f8f 7% 9%,transparent 9%),linear-gradient(0deg,#c8771c 0 20%,transparent 20%),linear-gradient(108deg,transparent 0 30%,#ffe29a 30% 47%,transparent 47% 50%,#ffe29a 50% 67%,transparent 67%),var(--figf)}
+/* ============ Marca: los colores, la letra y los botones de la web ============ */
+[data-tema=casa]{
+  --f:"Wix Madefor Text","Segoe UI",Arial,sans-serif;--ta:"Wix Madefor Display","Segoe UI",Arial,sans-serif;--t:16px;
+  --fondo:#fff;--panel:#fff;--panel2:#f1f6f3;--suave:#fbe8e2;--tinta:#0f3a2c;--tinta2:#4a6157;--linea:#dae5df;--borde:#7d968b;
+  --acento:#0f3a2c;--acento2:#1b5542;--acentot:#fff;--aviso:#b3311a;--avisof:#fdeccf;--bien:#1f7a5c;--foco:#d8573a;--sel:#eab8ab;--selt:#0f3a2c;--dato:#1b5542;
+  --rosa:#f4d3ca;--fig:#0f3a2c;--fig2:#4b8270;--figf:var(--rosa);--figo:#fff;--figb:#c3442a;--carne:#0f3a2c;--carnet:#fff;
+  --c-per:#1f7a5c;--c-emb:#d27a66;--c-pos:#d9a03a;
+  --rb:999px;--rc:12px;--rp:18px;--rchat:18px;
+  --h1:700 clamp(1.9rem,3vw,2.7rem)/1.06 var(--ta);--h1t:-.035em;--h1b:700 1.6rem/1.15 var(--ta);--h2:700 1.3rem/1.2 var(--ta);--h3:700 1.0625rem/1.3 var(--ta);
+  --fb:600 1rem/1.2 var(--f);--fm:800 1.5rem/1 var(--ta);--fmt:-.04em;--fnum:700 3.4rem/1 var(--ta)}
+[data-tema=casa] :is(h2,.rep,.carne strong){letter-spacing:-.02em}
+[data-tema=casa] .marca i{width:auto;height:auto;margin:0;background:none;transform:none;font-style:normal}[data-tema=casa] .marca i::before{content:"_"}
+[data-tema=casa] .fg-r.fg-brazo{fill:#1f6a53}
+[data-tema=casa] .app{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:calc(100dvh - 32px);background:linear-gradient(90deg,var(--tinta) 244px,transparent 0)}
+[data-tema=casa] .cab{display:flex;flex-direction:column;gap:28px;padding:28px 14px 24px;position:sticky;top:0;height:calc(100dvh - 48px);overflow-y:auto;scrollbar-width:none;background:var(--tinta);color:#fff}
+[data-tema=casa] .cab :focus-visible{outline-color:var(--rosa)}
+[data-tema=casa] .cab :is(.marca,.quien){padding-inline:16px}
+[data-tema=casa] .cab nav{display:grid;gap:2px;margin-bottom:auto}
+[data-tema=casa] .cab nav a{padding:0 16px;border-radius:var(--rb);font-weight:500}[data-tema=casa] .cab nav a:hover{background:#ffffff1f}[data-tema=casa] .cab nav [aria-current]{background:var(--rosa);color:var(--tinta);font-weight:700}
+/* el salón de la web: pared rosa, luz de la ventana y suelo */
+[data-tema=casa] .escena{background:linear-gradient(0deg,#e6ae9f 0 20%,transparent 20%),linear-gradient(108deg,transparent 0 30%,#fbe8e2 30% 47%,transparent 47% 50%,#fbe8e2 50% 67%,transparent 67%),var(--figf)}
+[data-tema=casa] .escena .fig{padding-bottom:clamp(14px,2.2vw,30px)}
+[data-tema=casa] .demo{background:var(--rosa);color:var(--tinta);font-family:var(--f)}[data-tema=casa] .demo span{opacity:1}
+[data-tema=casa] .demo :is(select,button){background:#fff;color:var(--tinta);border-color:var(--tinta);border-radius:var(--rb);padding-inline:14px}[data-tema=casa] .demo button:hover{background:var(--suave)}
+[data-tema=casa] :is(.nsrv,.trae,.frase,.wfoto,.brindis,.formas .op span){border-radius:var(--rp)}[data-tema=casa] :is(.ed-dias .op-b,.formas .fig,.diap .ab,.sem .es-hoy){border-radius:var(--rc)}
+[data-tema=casa] :is(.cal .hoy b,.pdias .es-hoy h3){border-radius:var(--rb)}[data-tema=casa] .pdias .es-hoy h3{padding:.1em .7em}
 
 @media(max-width:900px){
   [data-tema] .app{display:block;padding-bottom:74px}
   [data-tema] .cab{position:static;height:auto;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:space-between;align-items:center;padding:12px 16px;border-right:0;gap:12px}
-  [data-tema=programa] .cab{border-bottom:1px solid var(--linea)}[data-tema=programa] .cab .marca{font-size:1.3rem}
   [data-tema] .cab nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;margin:0;background:var(--barra,#fff);color:var(--barrat,var(--tinta));border-top:1px solid var(--linea);padding-bottom:env(safe-area-inset-bottom)}
-  [data-tema=pista]{--barra:#0f5b46;--barrat:#fff}
+  [data-tema=casa] .app{background:none}[data-tema=casa] .cab{overflow:visible}[data-tema=casa] .cab :is(.marca,.quien){padding-inline:0}
   [data-tema] .cab nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:62px;padding:6px 2px;font-size:.8125rem;text-align:center;position:relative}
-  [data-tema=patio] .cab nav [aria-current]{background:var(--figf)}
+  [data-tema=casa] .cab nav{gap:0;padding-inline:4px}[data-tema=casa] .cab nav a{border-radius:16px;margin-block:4px}
   [data-tema] .cab .cuenta{position:absolute;top:3px;right:auto;left:calc(50% + 5px)}
   [data-tema] .quien{text-align:right}
   .toca .escena{height:clamp(170px,30vh,280px);padding-top:16px}
@@ -336,12 +298,22 @@ td small,th small{display:block;font-weight:400}td a{font-weight:700}tbody tr:ho
 
 /* ============ Entrada ============ */
 .prim{display:grid;gap:10px;margin-top:34px;padding-top:28px;border-top:1px solid var(--linea)}.prim h2,.prim p{margin:0}.prim .bot{margin-top:8px}
-.wom .puerta.ini{background:linear-gradient(0deg,#c8771c 0 17%,transparent 17%),linear-gradient(112deg,transparent 0 34%,#ffe29a 34% 48%,transparent 48% 51%,#ffe29a 51% 65%,transparent 65%),var(--figf)}
-.wom .puerta.ini>header{background:none}
-.wom .puerta.ini main{align-self:center;width:min(calc(100% - 32px),480px);margin-block:12px 40px;padding:clamp(26px,4vw,44px);background:#fff}
-.wom .puerta.ini .bot{width:100%}
-.wom .puerta.ini{min-height:calc(100dvh - 30px)}.wom .puerta.ini .codigo input{font-size:clamp(1.1rem,5vw,1.4rem);letter-spacing:.02em;min-height:64px;padding:.4em .6em}
-@media(max-width:640px){.wom .puerta.ini{min-height:calc(100dvh - 48px)}}
+[data-tema=casa] .puerta>header{padding-block:22px}
+[data-tema=casa] .puerta.ini{min-height:calc(100dvh - 32px);grid-template-columns:minmax(0,1fr) minmax(0,46vw)}
+[data-tema=casa] .puerta.ini::after{content:"";grid-area:1/2/3/3;background:#d9cdbd url(../fotos/portatil-1400.jpg) 60% 52%/cover}
+[data-tema=casa] .puerta.ini>header{grid-area:1/1}
+[data-tema=casa] .puerta.ini main{grid-area:2/1;align-self:center;max-width:500px;padding-block:16px 56px}
+[data-tema=casa] .puerta.ini .bot{width:100%}[data-tema=casa] .puerta.ini .bot.s{background:var(--rosa);border-color:var(--rosa)}[data-tema=casa] .puerta.ini .bot.s:hover{background:var(--sel);border-color:var(--sel)}
+[data-tema=casa] .puerta.ini .codigo input{font-size:clamp(1.1rem,5vw,1.4rem);letter-spacing:.02em;min-height:64px;padding:.4em .7em}
+@media(max-width:900px){
+  [data-tema=casa] .puerta.ini{grid-template-columns:minmax(0,1fr);grid-template-rows:auto clamp(130px,24dvh,300px) 1fr}
+  [data-tema=casa] .puerta>header{padding-block:16px}
+  [data-tema=casa] .puerta.ini::after{grid-area:2/1;background-image:url(../fotos/portatil-900.jpg);background-position:50% 47%}
+  [data-tema=casa] .puerta.ini main{grid-area:3/1;align-self:start;padding-block:28px 48px}
+}
+
+/* portátiles de pantalla baja: que «Salir» no quede escondido */
+@media(min-width:901px) and (max-height:780px){[data-tema=casa] .cab{gap:14px;padding-block:18px 14px}[data-tema=casa] .es-admin .cab nav a{min-height:36px}[data-tema=casa] .es-admin .cab nav a[href="#a-web"]{margin-top:8px}}
 
 /* ============ Varios servicios ============ */
 .tags{display:inline-flex;flex-wrap:wrap;gap:2px 14px}
@@ -369,7 +341,7 @@ td small,th small{display:block;font-weight:400}td a{font-weight:700}tbody tr:ho
 .cal header div button,.sn button{display:grid;place-items:center;width:46px;height:46px;border:0;background:none;color:inherit;cursor:pointer}.cal header div button:hover,.sn button:hover{background:var(--panel2)}.sn button[disabled]{opacity:.3;cursor:default}
 .cal table{table-layout:fixed}.cal thead th{padding:8px 0;text-align:center;font-size:.9375rem;border-bottom:1px solid var(--linea)}.cal abbr{text-decoration:none;text-transform:capitalize}.cal tbody tr:hover{background:none}
 .cal td{padding:0;border:1px solid var(--linea);height:108px}.cal td button{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;height:100%;min-height:52px;padding:6px 7px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.cal td button:hover{background:var(--panel2)}.cal td b{font-weight:700;line-height:1.5}.cal .fuera{color:var(--tinta2);background:#faf8fc}.cal .fuera b{font-weight:400}
+.cal td button:hover{background:var(--panel2)}.cal td b{font-weight:700;line-height:1.5}.cal .fuera{color:var(--tinta2);background:#f8faf9}.cal .fuera b{font-weight:400}
 .cal .hoy b{align-self:flex-start;min-width:1.7em;padding:0 .3em;text-align:center;background:var(--figf)}.cal [aria-pressed=true]{background:var(--suave)!important;box-shadow:inset 0 0 0 2px var(--tinta)}
 .cal .q,.cal .mas{font-size:.875rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal .q{padding-left:8px;border-left:3px solid var(--acento)}.cal .q.si{border-color:var(--bien)}.cal .q.no{border-color:var(--borde);color:var(--tinta2)}.cal .mas{color:var(--tinta2)}.cal i{display:none}
 .diap{display:grid;gap:14px;justify-items:start}.diap h2,.diap .res{margin:0}.diap .res{color:var(--tinta2);margin-top:-8px}.diap ul{width:100%;display:grid}.diap li{padding:16px 0;border-top:1px solid var(--linea)}.diap .vacio{padding:6px 0 10px}

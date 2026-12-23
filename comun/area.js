@@ -4,7 +4,7 @@
   const N = window.NUBE, D = window.WR, tema = document.body.dataset.tema, raiz = document.getElementById('app');
   /* La página real nunca pasa a datos de ejemplo: si no hay conexión, lo dice y se para. */
   if ('real' in document.body.dataset && !N) { raiz.innerHTML = '<div class="cargando" role="alert"><p>No se ha podido conectar.</p><p><button class="bot" onclick="location.reload()">Probar otra vez</button></p></div>'; return; }
-  const estiloFig = { pista: 'trazo', programa: 'pictograma', patio: 'silueta' }[tema];
+  const estiloFig = { pista: 'trazo', programa: 'pictograma', patio: 'silueta', casa: 'silueta' }[tema];
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cli = id => D.clientes.find(c => c.id === id);
   let hoy = D.hoy.n;
