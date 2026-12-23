@@ -71,7 +71,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .error{color:var(--aviso);font-weight:600}.error:empty{display:none}
 .hecho-t{display:flex;gap:8px;align-items:center;font-weight:600}.hecho-t .ic{color:var(--bien)}
 .num{font-weight:700;white-space:nowrap}
-.tag{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.tag{--sc:#6c8f86;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .tag::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--sc);flex:none}
 .s-personal{--sc:var(--c-per)}.s-embarazo{--sc:var(--c-emb)}.s-posparto{--sc:var(--c-pos)}
 .vacio{padding:28px 0;color:var(--tinta2)}
@@ -342,3 +342,12 @@ td small,th small{display:block;font-weight:400}td a{font-weight:700}tbody tr:ho
 .wom .puerta.ini .bot{width:100%}
 .wom .puerta.ini{min-height:calc(100dvh - 30px)}.wom .puerta.ini .codigo input{font-size:clamp(1.1rem,5vw,1.4rem);letter-spacing:.02em;min-height:64px;padding:.4em .6em}
 @media(max-width:640px){.wom .puerta.ini{min-height:calc(100dvh - 48px)}}
+
+/* ============ Varios servicios ============ */
+.tags{display:inline-flex;flex-wrap:wrap;gap:2px 14px}
+.srv p{margin:-4px 0 12px;color:var(--tinta2)}.srv .op input:checked+span::before{content:"✓";margin-right:.5em;font-family:system-ui,sans-serif;font-weight:700}.srv .op.larga input:checked+span::before{content:"";margin:0}
+.srv .op-b{gap:6px;font-size:1rem;border-style:dashed}.srv .op-b .ic{width:18px;height:18px}
+.nc:has([name=tipo][value=entrenadora]:checked) .srv{display:none}
+.nsrv{display:grid;gap:14px;margin-top:16px;padding:20px;background:var(--panel2)}.nsrv .campo{width:100%!important}
+.tuserv{display:grid;gap:8px;justify-items:start}.tuserv h2{margin:0}.tuserv p{color:var(--tinta2)}
+.cods li{grid-template-columns:minmax(0,1fr) auto;gap:2px 14px}.cods li>div{grid-row:2;grid-column:1/-1}.cods li>span{grid-row:1;grid-column:2}.cods .enl{min-height:32px}

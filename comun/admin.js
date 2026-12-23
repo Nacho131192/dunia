@@ -1,6 +1,6 @@
 /* Panel de administración. Se suma al panel de la entrenadora: resumen, web, cuentas, actividad,
    catálogo de ejercicios y edición de cualquier ficha. Lo que se puede hacer lo decide la base de datos, no este archivo. */
-window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo, WEB }) => {
+window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, sitsDe, leeNc, e, ic, fig, num, cli, marco, cabecera, campo, opcion, guarda, pinta, ve, di, eligeArchivo, WEB }) => {
   const M = N.admin, d = M.datos;
   const PAPEL = { cliente: 'Cliente', entrenadora: 'Entrenadora', admin: 'Administración' };
   Object.assign(ui, { seg: '', cta: '', clv: null, webS: 0, webB: {}, webH: null, regF: '', ejE: null });
@@ -14,7 +14,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
 
   /* ---------- resumen ---------- */
   const QUE = { clientes: 'una ficha', fichas: 'los datos de contacto', planes: 'un plan', informes: 'un informe', mensajes: 'un mensaje', codigos: 'un código', citas: 'una sesión en directo', servicios: 'un servicio', llamadas: 'una llamada', web: 'un texto de la web', ejercicios: 'un ejercicio', perfiles: 'el papel de una cuenta', cuenta: 'una cuenta' };
-  const CAMPO = { estado: 'estado', salud_texto: 'visto bueno', notas: 'notas', nombre: 'nombre', apellidos: 'apellidos', detalle: 'circunstancias', modo: 'forma de trabajar', servicio: 'servicio', lleva: 'quién lleva la cuenta', en_silla: 'silla de ruedas', nacimiento: 'nacimiento', telefono: 'teléfono', municipio: 'municipio', emergencia: 'contacto de emergencia', material: 'material', otros: 'otros datos', informe_ruta: 'archivo del informe', dias: 'días' };
+  const CAMPO = { estado: 'estado', salud_texto: 'visto bueno', notas: 'notas', nombre: 'nombre', apellidos: 'apellidos', detalle: 'circunstancias', modo: 'forma de trabajar', servicios: 'servicios', lleva: 'quién lleva la cuenta', en_silla: 'silla de ruedas', nacimiento: 'nacimiento', telefono: 'teléfono', municipio: 'municipio', emergencia: 'contacto de emergencia', material: 'material', otros: 'otros datos', informe_ruta: 'archivo del informe', dias: 'días' };
   const ENVIA = { informes: 1, mensajes: 1, planes: 1 };
   function frase(r) {
     if (r.accion === 'CLAVE') return 'Puso una contraseña nueva';
@@ -27,7 +27,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
     if (r.tabla === 'web') return r.accion === 'DELETE' ? 'Volvió al texto original en la web' : 'Cambió la web';
     return `${r.accion === 'INSERT' ? (ENVIA[r.tabla] ? 'Envió' : 'Creó') : r.accion === 'DELETE' ? 'Borró' : 'Cambió'} ${QUE[r.tabla] || r.tabla}`;
   }
-  const detalle = r => r.accion === 'UPDATE' && /^(clientes|fichas|planes)$/.test(r.tabla) ? r.detalle.split(',').map(k => CAMPO[k] || k).join(', ') : r.tabla === 'web' ? etiqueta(r.detalle) : r.tabla === 'servicios' ? D.situaciones[r.detalle] || '' : r.tabla === 'perfiles' ? r.detalle.replace(/(admin|entrenadora)$/, x => PAPEL[x].toLowerCase()) : /^(ejercicios|cuenta)$/.test(r.tabla) ? r.detalle : '';
+  const detalle = r => r.accion === 'UPDATE' && /^(clientes|fichas|planes)$/.test(r.tabla) ? r.detalle.split(',').filter(k => k !== 'servicio').map(k => CAMPO[k] || k).join(', ') : r.tabla === 'web' ? etiqueta(r.detalle) : r.tabla === 'perfiles' ? r.detalle.replace(/(admin|entrenadora)$/, x => PAPEL[x].toLowerCase()) : /^(ejercicios|servicios|cuenta)$/.test(r.tabla) ? r.detalle : '';
   const movs = l => { if (WEB && !ui.webH && !ui.webP && l.some(r => r.tabla === 'web')) { ui.webP = 1; leeWeb().then(() => pinta()).catch(() => {}); } return lista(l); };
   const lista = l => l.length ? `<ol class="movs">${l.map(r => { const t = detalle(r); return `<li><time>${e(r.cuando)}</time><div><strong>${e(r.nombre)}</strong><p>${e(frase(r))}${t ? `: ${e(t)}` : ''}</p></div>${r.numero ? (cli(r.numero) ? `<a href="#d-cliente" data-a="abre" data-id="${e(r.numero)}">N.º ${e(r.numero)}</a>` : num(r.numero)) : '<span></span>'}</li>`; }).join('')}</ol>` : '<p class="vacio">Todavía no hay nada apuntado.</p>';
 
@@ -86,7 +86,7 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
   A.quita = b => guarda(async () => { await M.quita(b.dataset.t, b.dataset.id); ui.seg = ''; }, 'Borrado');
   X.planes = c => c.planes.length ? `<section class="citas"><h2>Todos sus planes</h2><ul class="hoyen">${c.planes.map((p, i) => `<li><span>${e(p.f)}. ${e(p.n)}, ${p.k} ${p.k === 1 ? 'ejercicio' : 'ejercicios'}${i ? '' : '. Es el actual'}</span>${X.quitar('planes', p.uid)}</li>`).join('')}</ul></section>` : '';
   X.datos = c => { const f = c.ficha || {}; return `<form data-f="datos" class="fdat"><fieldset><legend>Persona</legend><div class="rej">${campo('d-nom', 'Nombre', { v: c.nombre })}${campo('d-ape', 'Apellidos', { v: c.apellidos, req: 0 })}${campo('d-nac', 'Fecha de nacimiento', { tipo: 'date', v: f.nacimiento, req: 0 })}${campo('d-tel', 'Teléfono', { tipo: 'tel', v: f.telefono, req: 0 })}${campo('d-mun', 'Municipio', { v: f.municipio, req: 0 })}${campo('d-lle', 'Quién lleva la cuenta', { v: c.lleva, req: 0, ph: 'Solo si la lleva otra persona' })}${campo('d-eme', 'A quién llamar si pasa algo', { v: f.emergencia, req: 0, ancho: 1 })}</div></fieldset>
-      <fieldset><legend>Servicio</legend><div class="ops">${Object.entries(D.situaciones).map(([k, t]) => opcion('d-ser', k, t, c.sit === k)).join('')}</div></fieldset>
+      <fieldset class="srv"><legend>Servicios</legend><p>Puedes marcar varios.</p><div class="ops">${D.servicios.filter(x => x.activo || sitsDe(c).includes(x.sit)).map(x => opcion('d-ser', e(x.sit), e(x.nombre), sitsDe(c).includes(x.sit), 'checkbox')).join('')}</div></fieldset>
       <fieldset><legend>Ficha</legend><div class="ops">${[['sin_informe', 'Falta el informe médico', 0], ['por_revisar', 'Por revisar', 2], ['activa', 'Revisada, puede entrenar', 1]].map(([k, t, n]) => opcion('d-est', k, t, c.medico.ok === n)).join('')}</div></fieldset>
       <div class="rej">${campo('d-sal', 'Qué pone sobre el informe médico', { v: c.medico.t, req: 0 })}${campo('d-mod', 'Cómo trabajáis', { v: c.modo === 'Sin decidir' ? '' : c.modo, req: 0 })}${campo('d-det', 'Circunstancias', { v: c.detalle, req: 0, ancho: 1 })}${campo('d-mat', 'Qué tiene en casa, separado por comas', { v: (f.material || []).join(', '), req: 0, ancho: 1 })}
       <label class="campo ancho" for="d-otr"><span>Lo que ha contado</span><textarea id="d-otr" name="d-otr" rows="3">${e(f.otros)}</textarea></label></div>
@@ -95,8 +95,8 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
       <section class="citas"><h2>Permisos que ha dado</h2>${c.ejemplo ? '<p class="vacio">Es una persona inventada, no ha firmado nada.</p>' : `<dl class="fs"><div><dt>Usar sus datos de salud</dt><dd>${fecha(f.permiso_salud)}</dd></div><div><dt>Condiciones y privacidad</dt><dd>${fecha(f.permiso_condiciones)}</dd></div><div><dt>Grabar videollamadas</dt><dd>${fecha(f.permiso_grabar)}</dd></div>${c.lleva ? `<div><dt>Representa a la persona</dt><dd>${fecha(f.permiso_representa)}</dd></div>` : ''}</dl><p class="nota pri">Estos no se pueden cambiar: son la prueba de que los dio.</p>`}
       ${f.informe_ruta ? `<p class="arr">${seguro('archivo', 'Borrar el informe médico subido', 'Se borrará el archivo. No se puede deshacer.', 'quita-archivo', '')}</p>` : ''}</section>
       <section class="citas"><h2>Borrar</h2><p>Quita ${c.usuario ? 'su cuenta, ' : ''}su ficha, sus planes, sus informes y sus mensajes.</p>${seguro('cliente', `Borrar a ${e(c.nombre)}`, `Se borrará todo lo de ${e(c.nombre)}. No se puede deshacer.`, 'borra-cliente', '')}</section>`; };
-  F.datos = q => { const g = k => (q.get(k) || '').trim(), c = cli(ui.ver);
-    guarda(() => M.cliente(c, { nombre: g('d-nom'), apellidos: g('d-ape'), lleva: g('d-lle') || null, servicio: q.get('d-ser'), estado: q.get('d-est'), salud_texto: g('d-sal'), modo: g('d-mod'), detalle: g('d-det'), en_silla: !!q.get('d-sil') },
+  F.datos = q => { const g = k => (q.get(k) || '').trim(), c = cli(ui.ver), servicios = q.getAll('d-ser'); if (!servicios.length) { di('Marca al menos un servicio', 1); return pinta(); }
+    guarda(() => M.cliente(c, { nombre: g('d-nom'), apellidos: g('d-ape'), lleva: g('d-lle') || null, servicios, estado: q.get('d-est'), salud_texto: g('d-sal'), modo: g('d-mod'), detalle: g('d-det'), en_silla: !!q.get('d-sil') },
       { nacimiento: g('d-nac') || null, telefono: g('d-tel') || null, municipio: g('d-mun') || null, emergencia: g('d-eme') || null, material: g('d-mat').split(',').map(x => x.trim()).filter(Boolean).slice(0, 20), otros: g('d-otr') || null }), 'Datos guardados'); };
   A['quita-archivo'] = () => guarda(async () => { await M.quitaArchivo(cli(ui.ver)); ui.seg = ''; }, 'Archivo borrado');
   A['borra-cliente'] = () => guarda(async () => { await M.borraCliente(cli(ui.ver)); ui.seg = ''; ui.tab = 'plan'; }, 'Borrado', 'd-clientes');
@@ -118,6 +118,25 @@ window.WR_ADMIN = ({ N, D, V, A, F, X, ui, raiz, e, ic, fig, num, cli, marco, ca
     if (!bases.length) { di('Marca al menos una forma de hacerlo', 1); return pinta(); } if (!E.n.trim() || !E.zona.trim() || !pasos.length || pasos.length > 8) { di('Faltan datos, o hay más de ocho pasos', 1); return pinta(); }
     const k = E.k || `propio-${[...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join('')}`;
     guarda(() => M.ejercicio({ clave: k, nombre: E.n.trim().slice(0, 60), zona: E.zona.trim().slice(0, 40), dibujo: E.dibujo, bases, pasos, visible: E.visible }), 'Ejercicio guardado', 'd-ejercicios'); };
+
+  /* ---------- servicios ---------- */
+  const INF = 'No puede empezar sin informe médico', FIJO = ['embarazo', 'posparto'];
+  /* Dentro de la pantalla de códigos. Los campos pertenecen a otro formulario (fsrv) para no enviar el del código */
+  X.servicioRapido = () => `<div class="nsrv"><label class="campo" for="sv-n"><span>Nombre del servicio nuevo</span><input id="sv-n" name="sv-n" form="fsrv" minlength="2" maxlength="60" autocomplete="off" required></label>
+    <label class="op larga"><input type="checkbox" name="sv-i" form="fsrv"><span>${INF}</span></label>
+    <div class="acc"><button class="bot s" form="fsrv">Crear servicio</button><button type="button" class="enl" data-a="srv-abre">Cancelar</button></div></div>`;
+  A['srv-abre'] = () => { leeNc(); ui.srv = !ui.srv; pinta(ui.srv ? '#sv-n' : '[data-a=srv-abre]'); };
+  F.srv = q => guarda(async () => { const k = await M.servicio(null, q.get('sv-n'), !!q.get('sv-i')); ui.nc = { para: '', tipo: 'cliente', ...ui.nc, sits: [...(ui.nc ? ui.nc.sits : []), k] }; ui.srv = false; ui.ncE = ''; }, 'Servicio creado y marcado');
+  A['srv-ed'] = b => { const x = D.servicios.find(s => s.sit === b.dataset.k); ui.svE = x ? { ...x } : { sit: null, nombre: '', informe: false, activo: true }; ve('a-servicio'); };
+  V['a-servicio'] = () => { const s = ui.svE; if (!s) return V['d-servicios'](); const fijo = FIJO.includes(s.sit), n = D.clientes.filter(c => sitsDe(c).includes(s.sit)).length;
+    return marco('a-servicio', `<a class="enl vuelve" href="#d-servicios">${ic('izq')}Servicios</a>${cabecera(s.sit ? e(s.nombre) : 'Nuevo servicio', s.sit ? `${n} ${n === 1 ? 'cliente lo tiene' : 'clientes lo tienen'}` : 'Podrás marcarlo al crear un código y en la ficha de cualquier cliente.')}
+      <form data-f="servicio" class="fdat"><div class="rej">${campo('se-n', 'Nombre', { v: s.nombre })}</div>
+      ${fijo ? '<p class="nota pri">En embarazo y posparto siempre hace falta el informe médico.</p>' : `<label class="op larga"><input type="checkbox" name="se-i" ${s.informe ? 'checked' : ''}><span>${INF}</span></label>`}
+      ${s.sit ? `<label class="op larga"><input type="checkbox" name="se-a" ${s.activo ? 'checked' : ''}><span>Se puede dar a clientes nuevos. Si lo quitas, quien ya lo tiene lo conserva.</span></label>` : ''}
+      <div class="acc"><button class="bot">${s.sit ? 'Guardar servicio' : 'Crear servicio'}</button><a class="bot s" href="#d-servicios">Cancelar</a></div></form>
+      ${s.sit && !['personal', ...FIJO].includes(s.sit) ? `<p class="arr">${seguro('servicio', 'Borrar el servicio', `Se borrará «${e(s.nombre)}».`, 'srv-borra', '')}</p>` : ''}`, 1); };
+  F.servicio = q => { const s = ui.svE; s.nombre = q.get('se-n'); s.informe = !!q.get('se-i'); s.activo = !s.sit || !!q.get('se-a'); guarda(() => M.servicio(s.sit, s.nombre, s.informe, s.activo), 'Servicio guardado', 'd-servicios'); };
+  A['srv-borra'] = () => guarda(async () => { await M.quitaServicio(ui.svE.sit); ui.seg = ''; ui.svE = null; }, 'Servicio borrado', 'd-servicios');
 
   /* ---------- textos de la web ----------
      Los campos salen de la propia página: todo lo que lleva data-w se puede cambiar. */

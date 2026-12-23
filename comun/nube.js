@@ -26,6 +26,9 @@ window.NUBE = (() => {
     if (error) { console.error(error); throw new Error(/fetch|network/i.test(error.message || '') ? FALLO.network : 'Algo ha fallado. Prueba otra vez en un momento.'); }
     return data;
   }
+  /* fallos que devuelve la base de datos y que se pueden explicar */
+  const PORQUE = { repetido: 'Ya hay un servicio con ese nombre.', en_uso: 'Hay clientes o códigos con este servicio. Retíralo en vez de borrarlo.', nombre: 'El nombre tiene que tener entre 2 y 60 letras.', muchos: 'Hay demasiados servicios. Borra alguno que no uses.' };
+  const avisa = r => { if (r.error && PORQUE[r.error.message]) throw new Error(PORQUE[r.error.message]); return comprueba(r); };
   const T = async (...p) => (await Promise.all(p)).map(comprueba);
 
   async function carga() {
@@ -45,12 +48,13 @@ window.NUBE = (() => {
       sb.from('servicios').select('*').order('orden'), sb.from('ejercicios').select('*').order('nombre'));
     D.ejercicios = { ...BASE };
     for (const x of ej) { const b = BASE[x.dibujo] || BASE.remo; D.ejercicios[x.clave] = { ...b, fig: b.fig || (BASE[x.dibujo] ? x.dibujo : 'remo'), n: x.nombre, zona: x.zona, bases: x.bases, pasos: x.pasos, dibujo: x.dibujo, oculto: !x.visible, propio: !BASE[x.clave] }; }
+    D.situaciones = Object.fromEntries(se.map(x => [x.servicio, x.nombre]));
     const lun = dia(D.hoy.lunes);
     D.clientes = cl.map(c => {
       const f = fi.find(x => x.cliente_id === c.id) || {}, q = pl.find(x => x.cliente_id === c.id), i = inf.filter(x => x.cliente_id === c.id).reverse(), m = me.filter(x => x.cliente_id === c.id).reverse(), ct = ci.filter(x => x.cliente_id === c.id);
       return {
-        uuid: c.id, usuario: c.usuario_id, creado: c.creado, id: c.numero, nombre: c.nombre, apellidos: c.apellidos, lleva: c.lleva || undefined, simple: !!c.lleva, silla: c.en_silla, sit: c.servicio, detalle: c.detalle, modo: c.modo || 'Sin decidir',
-        tripa: c.servicio === 'embarazo', pelo: c.pelo, medico: { ok: { activa: 1, por_revisar: 2, sin_informe: 0 }[c.estado], t: c.salud_texto }, rojo: c.alarma, cuenta: c.notas, ejemplo: c.ejemplo,
+        uuid: c.id, usuario: c.usuario_id, creado: c.creado, id: c.numero, nombre: c.nombre, apellidos: c.apellidos, lleva: c.lleva || undefined, simple: !!c.lleva, silla: c.en_silla, sits: c.servicios, sit: D.principal(c.servicios), detalle: c.detalle, modo: c.modo || 'Sin decidir',
+        tripa: c.servicios.includes('embarazo'), pelo: c.pelo, medico: { ok: { activa: 1, por_revisar: 2, sin_informe: 0 }[c.estado], t: c.salud_texto }, rojo: c.alarma, cuenta: c.notas, ejemplo: c.ejemplo,
         resp: Array.isArray(f.respuestas) ? f.respuestas : [], ficha: f,
         plan: q ? q.ejercicios : [], sesion: q ? q.nombre : '', notaPlan: q ? q.nota : '', minutos: q ? q.minutos : 0, dias: q ? [...q.dias].sort() : [],
         informes: i.map(x => ({ f: corta(f12(x.fecha)), e: x.esfuerzo, m: x.molestia, z: x.zona, n: x.texto, en: x.ejercicio, uid: x.id })),
@@ -61,7 +65,7 @@ window.NUBE = (() => {
         proxima: ct[0] ? { dia: cuando(ct[0].cuando), hora: hora(ct[0].cuando), t: ct[0].titulo, enlace: ct[0].enlace } : null,
       };
     });
-    D.servicios = se.map(s => ({ sit: s.servicio, plan: +s.plan, directo: +s.directo, presencial: +s.presencial }));
+    D.servicios = se.map(s => ({ sit: s.servicio, nombre: s.nombre, informe: s.informe, activo: s.activo, plan: +s.plan, directo: +s.directo, presencial: +s.presencial }));
     const num = u => (cl.find(c => c.id === u) || {}).numero;
     D.agenda = ci.filter(x => dia(x.cuando) === dia(new Date()) && num(x.cliente_id)).map(x => ({ h: hora(x.cuando), id: num(x.cliente_id), t: x.titulo, enlace: x.enlace, hecho: new Date(x.cuando).getTime() + 36e5 < Date.now() ? 1 : 0 }));
     D.avisos = []; D.codigos = []; D.llamadas = [];
@@ -69,7 +73,7 @@ window.NUBE = (() => {
       const [av, co, ll] = await T(sb.from('avisos').select('*').is('atendido', null).order('creado', { ascending: false }).limit(60), sb.from('codigos').select('*').order('creado', { ascending: false }).limit(30), sb.from('llamadas').select('*').eq('estado', 'pendiente').gte('cuando', ayer).order('cuando').limit(40));
       const acc = { molestia: 'Ajustar sesión', facil: 'Ajustar sesión', medico: 'Ver ficha', nuevo: 'Ver ficha', informe: 'Ver informe', mensaje: 'Contestar', ausencia: 'Visto', baja: 'Visto' };
       D.avisos = av.filter(a => num(a.cliente_id)).map(a => ({ uid: a.id, id: num(a.cliente_id), tipo: a.tipo, t: a.titulo, s: a.detalle, acc: acc[a.tipo] }));
-      D.codigos = co.map(k => ({ c: k.codigo, para: k.para, sit: k.servicio, tipo: k.tipo, caduca: fmt(k.caduca, { day: 'numeric', month: 'long' }), f: dia(k.creado) === dia(new Date()) ? 'Creado hoy' : `Creado el ${fmt(k.creado, { day: 'numeric', month: 'long' })}`, e: k.usado ? 'Usado' : new Date(k.caduca) < new Date() ? 'Caducado' : 'Sin usar', id: num(k.cliente_id) }));
+      D.codigos = co.map(k => ({ c: k.codigo, para: k.para, sits: k.servicios, tipo: k.tipo, caduca: fmt(k.caduca, { day: 'numeric', month: 'long' }), f: dia(k.creado) === dia(new Date()) ? 'Creado hoy' : `Creado el ${fmt(k.creado, { day: 'numeric', month: 'long' })}`, e: k.usado ? 'Usado' : new Date(k.caduca) < new Date() ? 'Caducado' : 'Sin usar', id: num(k.cliente_id) }));
       D.llamadas = ll.map(x => ({ id: x.id, nombre: x.nombre, tel: x.telefono, dia: cuando(x.cuando), hora: hora(x.cuando) }));
     }
     if (E.rol === 'admin') await cargaAdmin(inf, me);
@@ -145,7 +149,7 @@ window.NUBE = (() => {
     async valida(c, t, notas) { comprueba(await sb.from('clientes').update({ estado: 'activa', salud_texto: t, notas }).eq('id', c.uuid)); comprueba(await sb.from('avisos').update({ atendido: new Date().toISOString() }).eq('cliente_id', c.uuid).in('tipo', ['nuevo', 'medico']).is('atendido', null)); await carga(); },
     async notas(c, notas) { comprueba(await sb.from('clientes').update({ notas }).eq('id', c.uuid)); await carga(); },
     async atender(uid) { comprueba(await sb.from('avisos').update({ atendido: new Date().toISOString() }).eq('id', uid)); await carga(); },
-    async codigo(k) { comprueba(await sb.from('codigos').insert({ codigo: k.c, para: k.para, servicio: k.sit, ...(k.tipo === 'entrenadora' ? { tipo: 'entrenadora' } : {}) })); await carga(); },
+    async codigo(k) { comprueba(await sb.from('codigos').insert({ codigo: k.c, para: k.para, servicios: k.sits, ...(k.tipo === 'entrenadora' ? { tipo: 'entrenadora' } : {}) })); await carga(); },
     async anula(c) { comprueba(await sb.from('codigos').delete().eq('codigo', c)); await carga(); },
     async modalidad(s) { comprueba(await sb.from('servicios').update({ plan: !!s.plan, directo: !!s.directo, presencial: !!s.presencial }).eq('servicio', s.sit)); },
     async cita(c, cuandoIso, titulo, enlace) { comprueba(await sb.from('citas').insert({ cliente_id: c.uuid, cuando: cuandoIso, titulo, enlace: enlace || null })); await carga(); },
@@ -179,6 +183,8 @@ window.NUBE = (() => {
         if (vieja) await sb.storage.from('web').remove([vieja]);
       },
       async quitaFoto() { const v = A.web.foto; await this.web([], ['foto']); if (v) await sb.storage.from('web').remove([v]); },
+      async servicio(clave, nombre, informe, activo = true) { const k = avisa(await sb.rpc('guardar_servicio', { p_clave: clave, p_nombre: nombre, p_informe: informe, p_activo: activo })); await carga(); return k; },
+      async quitaServicio(clave) { avisa(await sb.rpc('borrar_servicio', { p_clave: clave })); await carga(); },
       async ejercicio(x) { comprueba(await sb.from('ejercicios').upsert(x)); await carga(); },
       async copia() { const t = ['perfiles', 'clientes', 'fichas', 'planes', 'informes', 'mensajes', 'citas', 'avisos', 'codigos', 'llamadas', 'servicios', 'ejercicios', 'web', 'registro'], r = await T(...t.map(x => sb.from(x).select('*').limit(10000))); return { fecha: new Date().toISOString(), cuentas: A.cuentas, ...Object.fromEntries(t.map((x, i) => [x, r[i]])) }; },
     },

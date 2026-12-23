@@ -24,6 +24,8 @@ window.WR = {
 
   /* Dos servicios: entrenamiento personal y embarazo (con su posparto). Lo demás son circunstancias de cada persona. */
   situaciones: { personal: 'Funcional y personal', embarazo: 'Embarazo', posparto: 'Posparto' },
+  /* Con varios servicios, embarazo y posparto mandan en los dibujos y en los avisos de salud */
+  principal: l => ['embarazo', 'posparto', 'personal'].find(k => l.includes(k)) || l[0],
   circunstancias: ['Mucho tiempo sin hacer ejercicio', 'Poca movilidad', 'Silla de ruedas', 'Una lesión antigua', 'Entrenar con alguien que ayude', 'Horarios cambiantes', 'Poco espacio en casa'],
 
   clientes: [
