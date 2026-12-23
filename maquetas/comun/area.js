@@ -1,0 +1,344 @@
+/* Área privada de la maqueta: alta con código, área de cliente y panel de Dunia.
+   Todo vive en memoria: al recargar, vuelve a los datos de ejemplo. */
+(() => {
+  const D = window.WR, tema = document.body.dataset.tema, raiz = document.getElementById('app');
+  const estiloFig = { pista: 'trazo', programa: 'pictograma', patio: 'silueta' }[tema];
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cli = id => D.clientes.find(c => c.id === id);
+  const hoy = D.hoy.n, DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+  const ui = { yo: '4817', ver: '5528', tab: 'plan', busca: '', filtro: '', catBusca: '', ses: null, inf: null, alta: null, nuevo: null, aviso: '', edit: null, abierta: -1 };
+
+  /* ---------- iconos ---------- */
+  const T = {
+    casa: 'M4 11 12 4l8 7M6 9.5V20h12V9.5', semana: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8', informe: 'M6 3.5h9l3.5 3.5v13.5H6zM9.5 11h6M9.5 15h6', chat: 'M4 5h16v11.5H11L6.5 20v-3.5H4z',
+    persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', gente: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 19.500c.6-3.500 3.100-5.200 6.500-5.200s5.900 1.700 6.500 5.200M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.300 3.600 4.700',
+    llave: 'M14.500 14a5 5 0 1 0-4.600-3L4 17v3h3.500v-2.500H10V15l1.600-1.600A5 5 0 0 0 14.500 14ZM16 8.200v.1', pesa: 'M3 12h18M6.500 7.500v9M17.500 7.500v9M9 6v12M15 6v12', video: 'M3.500 6.500h11v11h-11zM14.500 10.500l6-3v9l-6-3', mas: 'M12 5v14M5 12h14', ok: 'm5 12.500 4.500 4.500L19 7.500', der: 'm9 5 7 7-7 7', izq: 'm15 5-7 7 7 7',
+    sube: 'm6 14 6-6 6 6', baja: 'm6 10 6 6 6-6', quita: 'M6 6l12 12M18 6 6 18', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.500 15.500 20.500 20.500', ojo: 'M12 4 2.800 20h18.400zM12 10v4.500M12 17.200v.1', archivo: 'M12 16V5M7.500 9.500 12 5l4.500 4.500M5 16v3.500h14V16', copia: 'M8.500 8.500h11v11h-11zM15.500 8.500v-4h-11v11h4', reloj: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM12 7.500V12l3 2', lista: 'M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4 6.500h.1M4 12h.1M4 17.500h.1', candado: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
+  };
+  const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${T[n]}"/></svg>`;
+  const fig = (ej, base, c, x = '') => {
+    const E = D.ejercicios[ej], n = (typeof base === 'object' && base.fig) || `${(E && E.fig) || ej}-${typeof base === 'object' ? base.base : base}`;
+    return `<svg class="fig" data-fig="${n}" data-estilo="${estiloFig}" ${c && c.pelo ? `data-pelo="${c.pelo}"` : ''} ${c && c.tripa ? 'data-tripa' : ''} ${x} role="img" aria-label="${e(E ? E.n : ej)}"></svg>`;
+  };
+  const montaFig = () => raiz.querySelectorAll('svg[data-fig]:not([data-lista])').forEach((s, i) => {
+    s.dataset.lista = 1;
+    Figura.monta(s, s.dataset.fig, { estilo: estiloFig, pelo: s.dataset.pelo, tripa: 'tripa' in s.dataset, fija: 'fija' in s.dataset, t: 'fija' in s.dataset ? 0.9 : 0.4, desfase: i * 420, alto: s.dataset.alto || 106 });
+  });
+  const tag = c => `<span class="tag s-${c.sit}">${e(D.situaciones[c.sit])}</span>`;
+  const num = id => `<span class="num">N.º ${e(id)}</span>`;
+
+  /* ---------- marco ---------- */
+  const NAV_C = [['hoy', 'casa', 'Hoy'], ['semana', 'semana', 'Mi semana'], ['informes', 'informe', 'Informes'], ['mensajes', 'chat', 'Mensajes'], ['ficha', 'persona', 'Mi ficha']];
+  const NAV_D = [['d-hoy', 'casa', 'Hoy'], ['d-clientes', 'gente', 'Clientes'], ['d-ejercicios', 'pesa', 'Ejercicios'], ['d-codigos', 'llave', 'Códigos'], ['d-servicios', 'lista', 'Servicios']];
+  const marca = '<a class="marca" href="index.html" aria-label="Wom_Ray, ir a la web">Wom<i></i>Ray</a>';
+
+  function marco(v, cuerpo, dunia) {
+    const c = cli(ui.yo), nav = dunia ? NAV_D : NAV_C;
+    const activa = { 'd-cliente': 'd-clientes', 'd-editor': 'd-clientes', sesion: 'hoy', informe: 'hoy' }[v] || v;
+    const n = dunia ? D.avisos.length : 0;
+    return `<div class="app ${dunia ? 'es-dunia' : 'es-cliente'}${c.simple && !dunia ? ' es-simple' : ''}">
+      <header class="cab">${marca}
+        <nav aria-label="Secciones">${nav.map(([h, i, t]) => `<a href="#${h}"${activa === h ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span>${h === 'd-hoy' && n ? `<b class="cuenta">${n}</b>` : ''}</a>`).join('')}</nav>
+        <div class="quien">${dunia ? '<strong>Dunia</strong><span>Entrenadora</span>' : `<strong>${e(c.lleva || c.nombre)}</strong><span>${c.lleva ? `Cuenta de ${e(c.nombre)} · ` : ''}N.º ${c.id}</span>`}</div>
+      </header>
+      <main id="main" tabindex="-1">${cuerpo}</main></div>`;
+  }
+  const cabecera = (t, sub, der = '') => `<div class="tit"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${der}</div>`;
+
+  /* ---------- alta ---------- */
+  const PREG = {
+    todas: ['¿Tienes dolor en el pecho o te falta el aire estando en reposo?*', '¿Te has desmayado o has perdido el equilibrio por un mareo este último año?', '¿Te está viendo un médico por algo ahora mismo?', '¿Tienes dolor o una lesión en huesos, articulaciones o músculos?', '¿Tomas alguna medicación a diario?'],
+    embarazo: ['¿Has tenido sangrado, pérdida de líquido o contracciones regulares?*', '¿Te han hablado de placenta previa, preeclampsia o cuello del útero corto?*', '¿Esperas más de un bebé?'],
+    posparto: ['¿Sigues sangrando mucho o tienes una pantorrilla hinchada o dolorida?*', '¿Te duele la cicatriz?', '¿Notas sensación de peso en la vagina o se te escapa la orina?'],
+    personal: ['¿Tienes alergia al látex? Algunas bandas lo llevan.~', '¿Te has caído en los últimos seis meses?', '¿Te han dicho que evites algún movimiento?'],
+  };
+  /* * = señal de alarma. ~ = dato útil que no exige informe médico. */
+  const limpia = q => q.replace(/[*~]$/, '');
+  const preguntas = a => [...PREG.todas, ...(PREG[a.sit] || [])];
+  const pideInforme = a => a.sit !== 'personal' || preguntas(a).some((q, i) => a.resp['p' + i] === 'si' && !q.endsWith('~'));
+  const PASOS = [['alta-cuenta', 'Tu cuenta'], ['alta-datos', 'Tus datos'], ['alta-salud', 'Tu salud'], ['alta-medico', 'Informe y permisos']];
+  const altaBase = () => ({ cod: '', nombre: '', apellidos: '', email: '', quien: 'yo', nac: '', tel: '', emer: '', sit: 'personal', circ: [], modo: 'No lo sé todavía', resp: {}, otros: '', archivo: '', luego: false, p1: false, p2: false, p3: false, p4: false });
+  function alta(v, cuerpo) {
+    const i = PASOS.findIndex(p => p[0] === v);
+    return `<div class="puerta"><header>${marca}<a class="enl" href="#entrar">Ya tengo cuenta</a></header>
+      <main id="main" tabindex="-1" class="${i < 0 ? 'corta' : ''}">${i >= 0 ? `<ol class="pasos">${PASOS.map((p, k) => `<li class="${k < i ? 'hecho' : ''}"${k === i ? ' aria-current="step"' : ''}>${p[1]}</li>`).join('')}</ol>` : ''}${cuerpo}</main></div>`;
+  }
+  const campo = (id, t, o = {}) => `<label class="campo${o.ancho ? ' ancho' : ''}" for="${id}"><span>${t}</span><input id="${id}" name="${id}" type="${o.tipo || 'text'}" value="${e(o.v)}" ${o.auto ? `autocomplete="${o.auto}"` : ''} ${o.ph ? `placeholder="${e(o.ph)}"` : ''} ${o.req === 0 ? '' : 'required'}>${o.ayuda ? `<small>${o.ayuda}</small>` : ''}</label>`;
+  const opcion = (name, val, t, sel, tipo = 'radio') => `<label class="op"><input type="${tipo}" name="${name}" value="${val}" ${sel ? 'checked' : ''}><span>${t}</span></label>`;
+
+  const V = {
+    entrar: () => alta('entrar', `<form data-f="entrar"><h1>Entra en tu área</h1>
+      ${campo('en-email', 'Correo electrónico', { tipo: 'email', v: 'marta@ejemplo.es', auto: 'username' })}
+      ${campo('en-pass', 'Contraseña', { tipo: 'password', v: 'maqueta-2027', auto: 'current-password' })}
+      <button class="bot">Entrar</button><p class="nota">¿Es tu primera vez? <a href="#codigo">Tengo un código de Dunia</a></p></form>`),
+
+    codigo: () => alta('codigo', `<form data-f="codigo"><h1>Escribe el código que te ha dado Dunia</h1>
+      <p>Lo tienes en el mensaje que te envió después de hablar. Si entraste desde su enlace, ya está puesto.</p>
+      <label class="campo codigo" for="al-cod"><span>Código</span><input id="al-cod" name="cod" value="${e(ui.alta.cod)}" placeholder="WR-0000" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="cod-e"></label>
+      <p class="error" id="cod-e" role="alert">${e(ui.alta.error)}</p>
+      <button class="bot">Continuar</button>
+      <p class="nota">En esta maqueta funciona <button type="button" class="enl" data-a="pon-codigo">${D.codigos.find(c => c.e === 'Sin usar')?.c || 'crea uno en el panel de Dunia'}</button>. ¿No tienes código? <a href="index.html#contacto">Pide una primera llamada</a>.</p></form>`),
+
+    'alta-cuenta': () => { const a = ui.alta; return alta('alta-cuenta', `<form data-f="alta-cuenta"><h1>Hola${a.para ? `, ${e(a.para)}` : ''}. Crea tu cuenta</h1>
+      <fieldset><legend>¿Quién va a usar esta cuenta?</legend><div class="ops">${opcion('quien', 'yo', 'Yo, que soy quien entrena', a.quien === 'yo')}${opcion('quien', 'otra', 'Acompaño a otra persona', a.quien === 'otra')}</div></fieldset>
+      <div class="rej">${campo('nombre', 'Nombre', { v: a.nombre || a.para, auto: 'given-name' })}${campo('apellidos', 'Apellidos', { v: a.apellidos, auto: 'family-name' })}
+      ${campo('email', 'Correo electrónico', { tipo: 'email', v: a.email, auto: 'email', ph: 'nombre@correo.es' })}${campo('pass', 'Contraseña', { tipo: 'password', auto: 'new-password', ayuda: 'Diez caracteres o más.' })}</div>
+      <div class="acc"><button class="bot">Siguiente</button></div></form>`); },
+
+    'alta-datos': () => { const a = ui.alta; return alta('alta-datos', `<form data-f="alta-datos"><h1>${a.quien === 'otra' ? 'Datos de la persona que entrena' : 'Tus datos'}</h1>
+      <div class="rej">${a.quien === 'otra' ? campo('persona', 'Su nombre', { v: a.persona }) : ''}${campo('nac', 'Fecha de nacimiento', { tipo: 'date', v: a.nac, auto: 'bday' })}${campo('tel', 'Teléfono', { tipo: 'tel', v: a.tel, auto: 'tel', ph: '600 000 000' })}
+      ${campo('muni', 'Municipio donde vives', { v: a.muni, auto: 'address-level2' })}${campo('emer', 'A quién llamamos si pasa algo en una sesión', { v: a.emer, ph: 'Nombre y teléfono', ancho: 1 })}</div>
+      <fieldset><legend>Tu servicio, según lo hablado con Dunia</legend><div class="ops">${Object.entries(D.situaciones).map(([k, t]) => opcion('sit', k, t, a.sit === k)).join('')}</div></fieldset>
+      <fieldset><legend>¿Cómo prefieres entrenar?</legend><div class="ops">${['Con plan', 'En directo', 'Las dos cosas', 'No lo sé todavía'].map(t => opcion('modo', t, t, a.modo === t)).join('')}</div></fieldset>
+      <fieldset><legend>¿Qué hay que tener en cuenta?</legend><div class="ops">${D.circunstancias.map(t => opcion('circ', t, t, a.circ.includes(t), 'checkbox')).join('')}</div></fieldset>
+      <fieldset><legend>¿Qué tienes en casa?</legend><div class="ops">${['Silla firme', 'Esterilla', 'Bandas elásticas', 'Pelota grande', 'Mancuernas', 'Pesa rusa', 'Cajón o escalón', 'Nada todavía'].map((t, i) => opcion('mat', t, t, i < 2, 'checkbox')).join('')}</div></fieldset>
+      <div class="acc"><a class="bot s" href="#alta-cuenta">Atrás</a><button class="bot">Siguiente</button></div></form>`); },
+
+    'alta-salud': () => { const a = ui.alta, pr = preguntas(a); return alta('alta-salud', `<form data-f="alta-salud"><h1>${a.quien === 'otra' ? 'Su salud' : 'Tu salud'}</h1>
+      <p>Algunas respuestas obligan a consultar con tu médico antes de entrenar. Si te está pasando ahora, llama al 112.</p>
+      <div class="preg">${pr.map((q, i) => `<fieldset><legend>${limpia(q)}</legend><div class="ops">${opcion('p' + i, 'no', 'No', a.resp['p' + i] === 'no')}${opcion('p' + i, 'si', 'Sí', a.resp['p' + i] === 'si')}</div></fieldset>`).join('')}</div>
+      <label class="campo ancho" for="otros"><span>Cualquier otra cosa que deba saber</span><textarea id="otros" name="otros" rows="3">${e(a.otros)}</textarea></label>
+      <p class="error" role="alert">${e(a.error)}</p>
+      <div class="acc"><a class="bot s" href="#alta-datos">Atrás</a><button class="bot">Siguiente</button></div></form>`); },
+
+    'alta-medico': () => { const a = ui.alta; return alta('alta-medico', `<form data-f="alta-medico">${!pideInforme(a) ? '<h1>Permisos</h1><p>Con tus respuestas no hace falta informe médico. Solo quedan los permisos.</p>' : `<h1>Informe médico y permisos</h1>
+      <p>Dunia necesita que tu médico${a.sit === 'personal' ? '' : ' o tu matrona'} confirme que puedes hacer ejercicio. Vale un informe reciente o una nota firmada.</p>
+      <label class="sube" for="archivo">${ic('archivo')}<strong>${a.archivo ? e(a.archivo) : 'Sube el informe'}</strong><small>${a.archivo ? 'Toca para cambiarlo' : 'PDF o foto'}</small><input id="archivo" type="file" accept=".pdf,image/*"></label>
+      <label class="op larga"><input type="checkbox" name="luego" ${a.luego ? 'checked' : ''}><span>Todavía no lo tengo. Lo subiré después y empezaré cuando Dunia lo revise.</span></label>`}
+      <fieldset class="permisos"><legend>Permisos</legend>
+        <label class="op larga"><input type="checkbox" name="p1" ${a.p1 ? 'checked' : ''} required><span>Doy permiso a Dunia para usar <strong>mis datos de salud</strong> con el único fin de preparar y ajustar mis entrenamientos.</span></label>
+        <label class="op larga"><input type="checkbox" name="p2" ${a.p2 ? 'checked' : ''} required><span>He leído la política de privacidad y las condiciones del servicio.</span></label>
+        ${a.quien === 'otra' ? `<label class="op larga"><input type="checkbox" name="p4" ${a.p4 ? 'checked' : ''} required><span>Tengo autorización de la persona que entrena, o la represento legalmente, para dar estos datos.</span></label>` : ''}
+        <label class="op larga"><input type="checkbox" name="p3" ${a.p3 ? 'checked' : ''}><span>Opcional: Dunia puede grabar las videollamadas para corregir la técnica.</span></label></fieldset>
+      <p class="error" role="alert">${e(a.error)}</p>
+      <div class="acc"><a class="bot s" href="#alta-salud">Atrás</a><button class="bot">Terminar</button></div></form>`); },
+
+    'alta-lista': () => { const c = cli(ui.yo); return alta('alta-lista', `<section class="lista-fin"><h1>Ya estás dentro${c.lleva ? '' : `, ${e(c.nombre)}`}</h1>
+      <div class="carne"><span>Tu número</span><strong>${c.id}</strong><p>${e(c.nombre)} ${e(c.apellidos)}</p></div>
+      <p>Cuando escribas a Dunia por WhatsApp, pon solo este número. Lo que tenga que ver con tu salud, cuéntalo en los mensajes de aquí.</p>
+      ${c.rojo ? `<p class="aviso grave">${ic('ojo')}<span>Una de tus respuestas necesita que la vea un médico antes de hacer ejercicio. Pide cita, y si te encuentras mal ahora, llama al 112. Dunia también ha recibido el aviso.</span></p>` : c.medico.ok === 1 ? '' : `<p class="aviso">${ic('ojo')}<span>${c.medico.ok === 2 ? 'Dunia tiene que revisar tu ficha antes de que empieces.' : 'Falta el informe médico. Puedes entrar, pero el plan se activa cuando lo subas y Dunia lo revise.'}</span></p>`}
+      <a class="bot" href="#hoy">Entrar en mi área</a></section>`); },
+
+    /* ---------- cliente ---------- */
+    hoy: () => { const c = cli(ui.yo);
+      if (!c.plan.length) return marco('hoy', `${cabecera(`Hola, ${e(c.lleva || c.nombre)}`, D.hoy.dia)}
+        <section class="espera"><h2>Dunia está preparando tu plan</h2><ol class="ruta"><li class="hecho">Cuenta creada</li><li class="${c.medico.ok ? 'hecho' : 'ahora'}">${c.medico.ok ? 'Ficha recibida' : 'Falta el informe médico'}</li><li class="${c.medico.ok ? 'ahora' : ''}">Dunia lo revisa</li><li>Recibes tu primera sesión</li></ol>
+        ${c.medico.ok ? '<p>Te avisará por correo cuando esté. Mientras, puedes escribirle.</p><a class="bot s" href="#mensajes">Escribir a Dunia</a>' : '<p>Sin él no se puede activar tu plan. Una foto de la nota de tu médico sirve.</p><button class="bot" data-a="sube-informe">Subir el informe</button>'}</section>`);
+      const hechoHoy = c.hechos.includes(hoy), toca = c.dias.includes(hoy);
+      return marco('hoy', `${cabecera(`Hola, ${e(c.lleva || c.nombre)}`, D.hoy.dia + (c.sit === 'embarazo' || c.sit === 'posparto' ? ` · ${e(c.detalle)}` : ''))}
+        <div class="dos"><section class="sesion-hoy">
+          <div class="escena">${fig((c.plan[1] || c.plan[0]).ej, c.plan[1] || c.plan[0], c)}</div>
+          <div class="sh-t"><h2>${e(c.sesion)}</h2><p>${c.plan.length} ${c.plan.length === 1 ? 'ejercicio' : 'ejercicios'}, ${c.minutos} minutos${c.lleva ? `. Ponte delante de ${e(c.nombre)}` : ''}</p>
+          ${hechoHoy ? `<p class="hecho-t">${ic('ok')}Hecha. Dunia ya tiene tu informe.</p>` : `<div class="sh-b"><a class="bot g" href="#sesion" data-a="empieza">${toca ? 'Empezar la sesión' : 'Hacerla hoy'}</a>${toca ? `<button class="enl" data-a="hoyno">${c.lleva ? 'Hoy no puede entrenar' : 'Hoy no puedo entrenar'}</button>` : ''}</div>`}</div>
+          <ol class="mini">${c.plan.map(p => `<li>${fig(p.ej, p, c, 'data-fija')}<div><strong>${e(D.ejercicios[p.ej].n)}</strong><span>${p.series} × ${e(p.reps)} · ${e((D.bases[p.base] || '').toLowerCase())}</span></div></li>`).join('')}</ol></section>
+        <aside>
+          ${c.notaPlan ? `<section class="nota-d"><h2>Qué ha cambiado esta semana</h2><p>${e(c.notaPlan)}</p><footer>Dunia</footer></section>` : ''}
+          ${c.proxima ? `<section class="cita">${ic('video')}<div><h2>${e(c.proxima.t)}</h2><p>${e(c.proxima.dia)}, ${e(c.proxima.hora)}</p></div>${c.proxima.dia === 'Hoy' ? '<button class="bot s" data-a="video">Entrar</button>' : ''}</section>` : ''}
+          <section class="parar"><h2>${ic('ojo')}${c.sit === 'personal' ? 'Para la sesión si' : 'Para y llama a tu matrona o ve a urgencias si'}</h2><ul>${parar(c).map(x => `<li>${x}</li>`).join('')}</ul><p><strong>Dolor en el pecho o falta de aire que no se pasa: 112.</strong></p></section>
+        </aside></div>`); },
+
+    sesion: () => { const c = cli(ui.yo); if (!c.plan.length) return V.hoy();
+      const s = ui.ses || (ui.ses = { i: 0, serie: 1, mol: {} }), p = c.plan[s.i], E = D.ejercicios[p.ej];
+      return marco('sesion', `<div class="toca"><div class="barra-s"><a class="enl" href="#hoy">${ic('izq')}Salir</a><ol aria-label="Ejercicio ${s.i + 1} de ${c.plan.length}">${c.plan.map((_, k) => `<li class="${k < s.i ? 'hecho' : k === s.i ? 'ahora' : ''}"></li>`).join('')}</ol><span>${s.i + 1} de ${c.plan.length}</span></div>
+        <div class="toca-c"><div class="escena">${fig(p.ej, p, c)}</div>
+        <div class="toca-t">${c.simple ? `<h1>${e(p.simple || E.n)}</h1><p class="rep">${e(p.reps)} veces</p><p class="para-a"><strong>Para ${e(c.lleva)}:</strong> ${e(p.nota)}</p>` : `<h1>${e(E.n)}</h1><p class="rep">${e(p.reps)}${/^\d+$/.test(p.reps) ? ' repeticiones' : ''}</p>
+          <ol class="pasos-e">${E.pasos.map(x => `<li>${e(x)}</li>`).join('')}</ol>
+          <dl><div><dt>Cómo</dt><dd>${e(D.bases[p.base])}</dd></div><div><dt>Con qué</dt><dd>${e(p.mat)}</dd></div><div><dt>Descanso</dt><dd>${p.des} segundos</dd></div></dl>
+          ${p.nota ? `<p class="nota-e"><strong>Dunia:</strong> ${e(p.nota)}</p>` : ''}`}
+          <div class="series" aria-label="Series">${Array.from({ length: p.series }, (_, k) => `<span class="${k < s.serie - 1 ? 'hecho' : k === s.serie - 1 ? 'ahora' : ''}">Serie ${k + 1}</span>`).join('')}</div>
+          <div class="acc"><button class="bot g" data-a="serie">${s.serie < p.series ? `Serie ${s.serie} hecha` : s.i < c.plan.length - 1 ? 'Siguiente ejercicio' : 'Terminar'}</button>
+          <button class="bot s${s.mol[s.i] ? ' puesto' : ''}" data-a="molesta" aria-pressed="${!!s.mol[s.i]}">${s.mol[s.i] ? 'Apuntado: me molesta' : 'Me molesta'}</button></div>
+          ${c.informes.length && !c.simple ? `<p class="ultv">En la última sesión: esfuerzo ${c.informes.at(-1).e}${c.informes.at(-1).m ? ` y molestia ${c.informes.at(-1).m} en ${e((c.informes.at(-1).z || 'una zona sin indicar').toLowerCase())}${c.informes.at(-1).en ? `, con «${e(c.informes.at(-1).en)}»` : ''}` : ', sin molestias'}. Se guarda automáticamente al acabar cada serie.</p>` : ''}
+          ${s.mol[s.i] ? '<p class="aviso">' + ic('ojo') + '<span>Déjalo aquí y pasa al siguiente. Dunia lo verá en el informe y lo cambiará.</span></p>' : ''}
+        </div></div>
+        <div class="stop${ui.para ? ' abierta' : ''}"><button class="bot p" data-a="para" aria-expanded="${!!ui.para}">${ic('ojo')}${c.lleva ? 'Parar, no se encuentra bien' : 'Parar, no me encuentro bien'}</button>
+        ${ui.para ? `<div class="stop-c" role="alert"><h2>Deja el ejercicio y siéntate</h2><p>Llama al <a href="tel:112">112</a> si hay dolor en el pecho, desmayo, falta de aire que no se pasa o sangrado abundante. Dunia no atiende urgencias.</p><p>Si es otra cosa, para por hoy y cuéntaselo en el informe.</p><a class="bot s" href="#informe">Terminar aquí y hacer el informe</a></div>` : ''}</div></div>`); },
+
+    informe: () => { const c = cli(ui.yo), s = ui.ses || { mol: {} }; const f = ui.inf || (ui.inf = { e: 5, m: Object.keys(s.mol).length ? 3 : 0, z: '', n: '', s: 'Bien' });
+      const quien = c.lleva ? c.nombre : '';
+      return marco('informe', `<form class="inf" data-f="informe">${cabecera(quien ? `¿Cómo le ha ido a ${e(quien)}?` : '¿Cómo ha ido?', 'Con esto Dunia prepara la próxima.')}
+        <fieldset class="esc"><legend>Esfuerzo</legend><div class="reg"><input type="range" name="e" min="0" max="10" value="${f.e}" aria-describedby="e-t" style="--v:${f.e * 10}%"><output id="e-t">${f.e}, ${ESF[f.e]}</output></div></fieldset>
+        <fieldset class="esc"><legend>Molestia o dolor</legend><div class="reg"><input type="range" name="m" min="0" max="10" value="${f.m}" aria-describedby="m-t" style="--v:${f.m * 10}%"><output id="m-t">${f.m}, ${mol(f.m)}</output></div>
+          ${Object.keys(s.mol).length ? `<p>Marcaste molestia en: ${Object.keys(s.mol).map(i => e(D.ejercicios[c.plan[i].ej].n)).join(', ')}.</p>` : ''}
+          <div class="ops" id="zonas" ${f.m > 0 ? '' : 'hidden'}>${['Espalda baja', 'Hombro', 'Rodilla', 'Cadera', 'Abdomen', 'Suelo pélvico', 'Cabeza', 'Otra'].map(z => opcion('z', z, z, f.z === z)).join('')}</div></fieldset>
+        <fieldset><legend>${quien ? '¿Cómo estaba hoy?' : '¿Cómo has dormido?'}</legend><div class="ops">${(quien ? ['Tranquila', 'Cansada', 'Inquieta'] : ['Bien', 'Regular', 'Mal']).map((x, i) => opcion('s', x, x, f.s === x || (quien && i === 0))).join('')}</div></fieldset>
+        <label class="campo ancho" for="inf-n"><span>Algo que quieras contarle</span><textarea id="inf-n" name="n" rows="3" placeholder="${quien ? 'Se cansó en la última, le gustó la música…' : 'En la tercera serie noté…'}">${e(f.n)}</textarea></label>
+        <div class="acc"><button class="bot g">Enviar a Dunia</button></div></form>`); },
+
+    semana: () => { const c = cli(ui.yo); return marco('semana', `${cabecera('Mi semana', 'Del 11 al 17 de enero')}
+        <ol class="sem">${DIAS.map((d, i) => { const n = i + 1, t = c.dias.includes(n), h = c.hechos.includes(n); return `<li class="${n === hoy ? 'es-hoy ' : ''}${h ? 'hecho' : t ? 'toca-d' : ''}"><span>${d}<b>${10 + n}</b></span>${t ? `<div><strong>${e(c.sesion)}</strong><p>${c.minutos} min</p>${h ? `<p class="hecho-t">${ic('ok')}Hecha</p>` : n === hoy ? '<a class="bot" href="#sesion" data-a="empieza">Empezar</a>' : `<button class="enl" data-a="mueve" data-d="${n}">Mover de día</button>`}</div>` : '<div class="desc">Descanso</div>'}</li>`; }).join('')}</ol>
+        ${c.proxima ? `<section class="cita">${ic('video')}<div><h2>${e(c.proxima.t)} con Dunia</h2><p>${e(c.proxima.dia)}, ${e(c.proxima.hora)}</p></div><button class="bot s" data-a="${c.proxima.dia === 'Hoy' ? 'video' : 'cambia-cita'}">${c.proxima.dia === 'Hoy' ? 'Entrar' : 'Pedir otro día'}</button></section>` : ''}`); },
+
+    informes: () => { const c = cli(ui.yo); return marco('informes', `${cabecera('Mis informes', 'Lo que has contado después de cada sesión')}${c.informes.length ? grafico(c) + listaInf(c) : '<p class="vacio">Aquí verás cada informe después de tu primera sesión.</p>'}`); },
+
+    mensajes: () => { const c = cli(ui.yo); return marco('mensajes', `${cabecera('Mensajes', 'Dunia contesta de lunes a viernes. Si es una urgencia, llama al 112.')}${chat(c, 0)}`); },
+
+    ficha: () => { const c = cli(ui.yo); return marco('ficha', `${cabecera(c.lleva ? `Ficha de ${e(c.nombre)}` : 'Mi ficha', '')}
+        <div class="dos par"><section class="carne"><span>${c.lleva ? 'Su número' : 'Tu número'}</span><strong>${c.id}</strong><p>${e(c.nombre)} ${e(c.apellidos)}</p><small>Si escribes por WhatsApp, pon este número. Lo de tu salud, en Mensajes.</small></section>
+        <section class="bloque"><h2>Informe médico</h2><p class="${c.medico.ok === 1 ? 'hecho-t' : 'aviso'}">${ic(c.medico.ok === 1 ? 'ok' : 'ojo')}<span>${e(c.medico.t)}</span></p><button class="bot s" data-a="sube-informe">Subir uno nuevo</button></section>
+        <section class="bloque"><h2>Lo que Dunia tiene en cuenta</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul><p>¿Falta algo o ha cambiado? <a href="#mensajes">Escríbeselo</a>.</p></section>
+        <section class="bloque"><h2>Mis datos</h2><p>Solo los veis tú y Dunia${c.lleva ? `, y ${e(c.lleva)}, que lleva la cuenta` : ''}. Puedes pedir una copia, corregirlos o borrarlos cuando quieras.</p><div class="acc"><button class="bot s" data-a="copia-datos">Pedir una copia</button><button class="enl" data-a="borra-datos">Darme de baja</button></div></section></div>`); },
+
+    /* ---------- Dunia ---------- */
+    'd-hoy': () => marco('d-hoy', `${cabecera('Hoy', D.hoy.dia, '<a class="bot" href="#d-codigos">' + ic('mas') + 'Nuevo cliente</a>')}
+      <div class="dos"><section><h2>Pendiente de ti</h2>${D.avisos.length ? `<ul class="avisos">${D.avisos.map((a, i) => { const c = cli(a.id); return `<li class="a-${a.tipo}">${ic({ molestia: 'ojo', medico: 'archivo', facil: 'sube', nuevo: 'persona', informe: 'informe' }[a.tipo])}<div><strong>${e(a.t)}</strong><p>${e(a.s)}</p><span>${num(a.id)} ${tag(c)}</span></div><button class="bot s" data-a="atiende" data-i="${i}">${e(a.acc)}</button></li>`; }).join('')}</ul>` : '<p class="vacio">Nada pendiente. Los informes nuevos aparecerán aquí.</p>'}</section>
+      <aside><section><h2>Agenda</h2><ol class="agenda">${D.agenda.map(a => { const c = cli(a.id); return `<li class="${a.hecho ? 'hecho' : ''}"><time>${a.h}</time><div><strong>${e(c.nombre)}</strong><p>${e(a.t)}</p></div>${a.hecho ? ic('ok') : `<button class="bot s" data-a="video">${ic('video')}Entrar</button>`}</li>`; }).join('')}</ol></section>
+      <section><h2>Entrenan hoy por su cuenta</h2><ul class="hoyen">${D.clientes.filter(c => c.dias.includes(hoy) && !D.agenda.some(a => a.id === c.id)).map(c => `<li><a href="#d-cliente" data-a="abre" data-id="${c.id}">${e(c.nombre)}</a><span>${c.hechos.includes(hoy) ? 'Hecha' : 'Sin empezar'}</span></li>`).join('')}</ul></section></aside></div>`, 1),
+
+    'd-clientes': () => { const q = ui.busca.toLowerCase(), l = D.clientes.filter(c => (!ui.filtro || c.sit === ui.filtro) && (!q || `${c.nombre} ${c.apellidos} ${c.id}`.toLowerCase().includes(q)));
+      return marco('d-clientes', `${cabecera('Clientes', `${D.clientes.length} en total`, '<a class="bot" href="#d-codigos">' + ic('mas') + 'Nuevo cliente</a>')}
+      <div class="filtros"><label class="busca" for="q">${ic('busca')}<input id="q" type="search" placeholder="Nombre o número" value="${e(ui.busca)}" aria-label="Buscar por nombre o número"></label><div class="ops">${opcion('filtro', '', 'Todos', !ui.filtro)}${Object.entries(D.situaciones).filter(([k]) => D.clientes.some(c => c.sit === k)).map(([k, t]) => opcion('filtro', k, t, ui.filtro === k)).join('')}</div></div>
+      <div class="tabla"><table><thead><tr><th>N.º</th><th>Cliente</th><th>Servicio</th><th>Salud</th><th>Último informe</th><th>Esta semana</th></tr></thead><tbody>${l.map(c => { const u = c.informes.at(-1); return `<tr><td data-l="N.º">${c.id}</td><td data-l="Cliente"><a href="#d-cliente" data-a="abre" data-id="${c.id}">${e(c.nombre)} ${e(c.apellidos)}</a></td><td data-l="Servicio">${tag(c)}<small>${e(c.detalle)}</small></td><td data-l="Salud" class="${c.medico.ok === 1 ? '' : 'mal'}">${e(c.medico.t)}</td><td data-l="Último informe">${u ? `${u.f}<small>Esfuerzo ${u.e}${u.m ? `, molestia ${u.m}` : ''}</small>` : 'Ninguno'}</td><td data-l="Esta semana">${c.dias.length ? `${c.hechos.length} de ${c.dias.length}` : 'Sin plan'}</td></tr>`; }).join('')}</tbody></table>${l.length ? '' : '<p class="vacio">Nadie con ese nombre o número. Prueba con otra búsqueda.</p>'}</div>`, 1); },
+
+    'd-cliente': () => { const c = cli(ui.ver), t = ui.tab; return marco('d-cliente', `<a class="enl vuelve" href="#d-clientes">${ic('izq')}Clientes</a>
+      ${cabecera(`${e(c.nombre)} ${e(c.apellidos)}`, `${num(c.id)} ${tag(c)} <span>${e(c.detalle)}</span>`, c.medico.ok === 1 ? `<a class="bot" href="#d-editor" data-a="edita">${c.plan.length ? 'Ajustar sesión' : 'Preparar sesión'}</a>` : `<button class="bot" data-a="valida">${c.medico.ok === 2 ? 'Dar por buena la ficha' : 'Marcar informe como recibido'}</button>`)}
+      <section class="cuenta-c"><h2>${ic('ojo')}No olvidar</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul></section>
+      <div class="tabs" role="tablist">${[['plan', 'Plan'], ['informes', 'Informes'], ['salud', 'Ficha de salud'], ['mensajes', 'Mensajes']].map(([k, n]) => `<button role="tab" aria-selected="${t === k}" data-a="tab" data-t="${k}">${n}</button>`).join('')}</div>
+      <div role="tabpanel">${t === 'plan' ? (c.plan.length ? `<h2>${e(c.sesion)}</h2><p>${c.minutos} minutos, ${c.dias.map(d => DIAS[d - 1]).join(', ').replace(/, ([^,]*)$/, ' y $1')}</p><ol class="mini gr">${c.plan.map(p => `<li>${fig(p.ej, p, c, 'data-fija')}<div><strong>${e(D.ejercicios[p.ej].n)}</strong><span>${p.series} × ${e(p.reps)} · ${e((D.bases[p.base] || '').toLowerCase())}</span><span>${e(p.mat)}</span></div></li>`).join('')}</ol>` : `<p class="vacio">${c.medico.ok === 1 ? 'Todavía no tiene plan.' : 'El plan se podrá activar cuando su ficha esté revisada.'}</p>`)
+        : t === 'informes' ? (c.informes.length ? grafico(c) + listaInf(c) : '<p class="vacio">Aún no ha enviado ninguno.</p>')
+        : t === 'salud' ? `<dl class="fs"><div><dt>Servicio</dt><dd>${e(D.situaciones[c.sit])}</dd></div><div><dt>Circunstancias</dt><dd>${e(c.detalle)}</dd></div><div><dt>Informe médico</dt><dd>${e(c.medico.t)}</dd></div><div><dt>Cómo trabajáis</dt><dd>${e(c.modo)}</dd></div>${c.lleva ? `<div><dt>Lleva la cuenta</dt><dd>${e(c.lleva)}</dd></div>` : ''}${c.resp ? `<div><dt>Respuestas con un sí</dt><dd>${c.resp.length ? c.resp.map(e).join('<br>') : 'Ninguna'}</dd></div>` : ''}<div><dt>Notas</dt><dd>${c.cuenta.map(e).join('<br>')}</dd></div></dl>` : chat(c, 1)}</div>`, 1); },
+
+    'd-editor': () => { const c = cli(ui.ver); if (!ui.edit || ui.edit.id !== c.id) ui.edit = { id: c.id, plan: c.plan.map(p => ({ ...p })), nota: '', sesion: c.sesion || 'Primera sesión' };
+      const E = ui.edit, u = c.informes.at(-1), q = ui.catBusca.toLowerCase();
+      return marco('d-editor', `<a class="enl vuelve" href="#d-cliente">${ic('izq')}${e(c.nombre)}</a>
+      ${cabecera('Ajustar sesión', `${num(c.id)} ${tag(c)} <span>${e(c.detalle)}</span>`)}
+      <div class="editor"><section class="cat"><h2>Añadir</h2><label class="busca" for="cq">${ic('busca')}<input id="cq" type="search" placeholder="Remo, piernas…" value="${e(ui.catBusca)}" aria-label="Buscar ejercicio"></label>
+        <ul>${Object.entries(D.ejercicios).filter(([, x]) => !q || `${x.n} ${x.zona}`.toLowerCase().includes(q)).map(([k, x]) => `<li><button data-a="anade" data-e="${k}">${fig(k, x.bases[0], null, 'data-fija')}<span><strong>${e(x.n)}</strong><small>${e(x.zona)}</small></span>${ic('mas')}</button></li>`).join('')}</ul></section>
+      <section class="hoja"><label class="campo ancho" for="ed-n"><span>Nombre de la sesión</span><input id="ed-n" value="${e(E.sesion)}"></label>
+        <ol>${E.plan.map((p, i) => { const x = D.ejercicios[p.ej], al = alerta(c, p); return `<li><div class="h-f">${fig(p.ej, p, c)}</div><div class="h-c"><div class="h-t"><h3>${e(x.n)}</h3><span><button data-a="sube" data-i="${i}" aria-label="Subir ${e(x.n)}" ${i ? '' : 'disabled'}>${ic('sube')}</button><button data-a="baja" data-i="${i}" aria-label="Bajar ${e(x.n)}" ${i < E.plan.length - 1 ? '' : 'disabled'}>${ic('baja')}</button><button data-a="quita" data-i="${i}" aria-label="Quitar ${e(x.n)}">${ic('quita')}</button></span></div>
+          <div class="ops bases" role="group" aria-label="Cómo lo hace">${x.bases.map(b => `<button class="op-b" data-a="base" data-i="${i}" data-b="${b}" aria-pressed="${p.base === b}">${D.bases[b]}</button>`).join('')}</div>
+          <div class="h-n"><label>Series<span class="paso"><button data-a="menos" data-i="${i}" aria-label="Una serie menos">−</button><b>${p.series}</b><button data-a="mas" data-i="${i}" aria-label="Una serie más">+</button></span></label><label>Repeticiones<input data-k="reps" data-i="${i}" value="${e(p.reps)}"></label><label>Descanso, s<input data-k="des" data-i="${i}" inputmode="numeric" value="${p.des}"></label><label class="mat">Material<input data-k="mat" data-i="${i}" value="${e(p.mat)}"></label></div>
+          <label class="h-nota">Nota para ${e(c.lleva || c.nombre)}<input data-k="nota" data-i="${i}" value="${e(p.nota)}" placeholder="Opcional"></label>${al ? `<p class="aviso">${ic('ojo')}<span>${al}</span></p>` : ''}</div></li>`; }).join('')}</ol>${E.plan.length ? '' : '<p class="vacio">Añade el primer ejercicio desde la lista.</p>'}</section>
+      <aside><section class="cuenta-c"><h2>${ic('ojo')}No olvidar</h2><ul>${c.cuenta.map(x => `<li>${e(x)}</li>`).join('')}</ul></section>
+        ${u ? `<section class="ult"><h2>Último informe</h2><p>${u.f}. Esfuerzo ${u.e}${u.m ? `, molestia ${u.m} en ${e((u.z || 'zona sin indicar').toLowerCase())}` : ', sin molestias'}.</p>${u.n ? `<blockquote>${e(u.n)}</blockquote>` : ''}</section>` : ''}
+        <section class="envia"><label class="campo" for="ed-nota"><span>Cuéntale qué cambia y por qué</span><textarea id="ed-nota" rows="4" placeholder="He cambiado…">${e(E.nota)}</textarea></label><button class="bot g" data-a="envia" ${E.plan.length ? '' : 'disabled'}>Enviar a ${e(c.lleva || c.nombre)}</button></section></aside></div>`, 1); },
+
+    'd-ejercicios': () => { const b = Object.keys(D.bases); return marco('d-ejercicios', `${cabecera('Ejercicios', 'Cada ejercicio, en todas las formas en que lo puedes mandar')}
+      <div class="tabla matriz"><table><thead><tr><th>Ejercicio</th>${b.map(k => `<th>${D.bases[k]}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.ejercicios).map(([k, x]) => `<tr><th scope="row">${e(x.n)}<small>${e(x.zona)}</small></th>${b.map(z => `<td data-l="${D.bases[z]}" class="${x.bases.includes(z) ? '' : 'no'}">${x.bases.includes(z) ? fig(k, z, null, 'data-fija') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="nota">En la web real, cada casilla llevará además un vídeo corto grabado por Dunia.</p>`, 1); },
+
+    'd-servicios': () => marco('d-servicios', `${cabecera('Servicios', 'Decide cómo ofreces cada uno. La web y los códigos se adaptan solos.')}
+      <div class="tabla serv"><table><thead><tr><th>Servicio</th>${Object.values(D.modalidades).map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody>${D.servicios.map((s, i) => `<tr><th scope="row">${e(D.situaciones[s.sit])}</th>${Object.entries(D.modalidades).map(([k, m]) => `<td data-l="${m}"><button class="inter" role="switch" aria-checked="${!!s[k]}" aria-label="${m} para ${e(D.situaciones[s.sit])}" data-a="modalidad" data-i="${i}" data-m="${k}"><i></i><span>${s[k] ? 'Sí' : 'No'}</span></button></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="nota">Algunas comunidades piden que la profesional esté presente en ciertos casos, como el embarazo. Si te afecta, apaga aquí el plan a distancia y la web deja de ofrecerlo.</p>`, 1),
+
+    'd-codigos': () => { const n = ui.nuevo; return marco('d-codigos', `${cabecera('Códigos', 'Cada código sirve para una sola persona y caduca a los 14 días')}
+      <div class="dos"><section><h2>Crear un código</h2><form data-f="nuevo-codigo" class="nc">${campo('nc-n', '¿Para quién es?', { ph: 'Nombre' })}<fieldset><legend>Servicio</legend><div class="ops">${Object.entries(D.situaciones).map(([k, t], i) => opcion('sit', k, t, i === 0)).join('')}</div></fieldset><button class="bot">Crear código</button></form>
+        ${n ? `<div class="carne cod"><span>Código para ${e(n.para)}</span><strong>${n.c}</strong><p>womray.es/alta/${n.c.toLowerCase()}</p><div class="acc"><button class="bot s" data-a="copia" data-t="${n.c}">${ic('copia')}Copiar código</button><button class="bot s" data-a="copia" data-t="Hola, ${e(n.para)}. Soy Dunia. Entra en womray.es/alta/${n.c.toLowerCase()} y rellena tu ficha con calma. Tardas unos diez minutos.">${ic('chat')}Copiar mensaje</button></div></div>` : ''}</section>
+      <aside><h2>Últimos códigos</h2><ul class="cods">${D.codigos.map(k => `<li class="${k.e === 'Sin usar' ? '' : 'gris'}"><code>${k.c}</code><div><strong>${e(k.para)}</strong><p>${e(k.f)}</p></div><span>${k.e}${k.id ? `, N.º ${k.id}` : ''}</span></li>`).join('')}</ul></aside></div>`, 1); },
+  };
+
+
+  /* ---------- trozos ---------- */
+  const ESF = ['nada', 'muy suave', 'suave', 'cómodo', 'algo de trabajo', 'moderado', 'exigente', 'duro', 'muy duro', 'casi al límite', 'al límite'];
+  const mol = n => (n === 0 ? 'ninguna' : n < 3 ? 'ligera' : n < 5 ? 'clara' : n < 8 ? 'fuerte' : 'muy fuerte');
+  const parar = c => c.simple ? ['Se agobia o dice que no', 'Se queja de dolor', 'Pierde el equilibrio', 'Le falta el aire'] : ({
+    embarazo: ['Sangras o pierdes líquido', 'Tienes contracciones regulares o dolorosas', 'Te mareas o tienes un dolor de cabeza fuerte', 'Te duele o se te hincha una pantorrilla'],
+    posparto: ['Notas peso o bulto en la vagina', 'Vuelve el sangrado', 'Te duele la cicatriz', 'Te mareas'],
+  }[c.sit] || ['Te mareas', 'Un dolor va a más', 'Notas un tirón o un chasquido']);
+  const alerta = (c, p) => D.ejercicios[p.ej].bocaArriba && c.sit === 'embarazo' ? `${e(c.nombre)} está embarazada. Este ejercicio es tumbada boca arriba.` : c.cuenta.some(x => /látex/i.test(x)) && /banda/i.test(p.mat) && !/sin látex/i.test(p.mat) ? `${e(c.nombre)} tiene alergia al látex. Indica «sin látex» en el material.` : c.silla && p.base !== 'ruedas' ? `${e(c.nombre)} usa silla de ruedas. Revisa cómo lo hace.` : '';
+
+  function grafico(c) {
+    const l = c.informes.slice(-10);
+    return `<figure class="graf"><figcaption>Esfuerzo de cada sesión, de 0 a 10</figcaption><div class="g-c" style="--n:${l.length}">${l.map(r => `<button class="g-b${r.m ? ' con' : ''}" style="--v:${r.e * 10}%" aria-label="${r.f}: esfuerzo ${r.e}${r.m ? `, molestia ${r.m} en ${e(r.z)}` : ', sin molestia'}"><i></i><span class="g-t">Esfuerzo ${r.e}<br>${r.m ? `Molestia ${r.m}, ${e((r.z || '').toLowerCase())}` : 'Sin molestia'}</span>${r.m ? `<em>${ic('ojo')}${r.m}</em>` : ''}<small>${r.f}</small></button>`).join('')}</div><p class="g-l">${ic('ojo')}Sesión con molestia, también de 0 a 10</p></figure>`;
+  }
+  const listaInf = c => `<ul class="infs">${[...c.informes].reverse().slice(0, 6).map(r => `<li><time>${r.f}</time><div><p>Esfuerzo ${r.e}, ${ESF[r.e]}${r.m ? `. Molestia ${r.m} en ${e((r.z || 'zona sin indicar').toLowerCase())}` : ''}</p>${r.n ? `<blockquote>${e(r.n)}</blockquote>` : ''}</div></li>`).join('')}</ul>`;
+  const chat = (c, d) => `<div class="chat"><ol>${c.mensajes.map(m => `<li class="${m.d === d ? 'mio' : ''}"><p>${e(m.t)}</p><time>${e(m.d ? 'Dunia' : c.lleva || c.nombre)}, ${m.h}</time></li>`).join('') || '<li class="vacio">Todavía no hay mensajes.</li>'}</ol><form data-f="msg" data-d="${d}"><label class="campo" for="msg"><span>Mensaje</span><input id="msg" name="msg" autocomplete="off" placeholder="Escribe aquí" required></label><button class="bot">Enviar</button></form></div>`;
+
+  /* ---------- pintar ---------- */
+  const DEMO = [['4817', 'Marta, embarazo'], ['3946', 'Javi, funcional'], ['7364', 'Pilar, 78 años, con su hija'], ['2093', 'Óscar, en su silla'], ['dunia', 'Dunia']];
+  function demo(v) {
+    const esD = v.startsWith('d-'), nuevo = cli(ui.yo) && !DEMO.some(d => d[0] === ui.yo) ? [[ui.yo, `${cli(ui.yo).nombre}, recién llegada`]] : [];
+    return `<div class="demo"><span>Maqueta con datos inventados</span><label for="ver-como">Ver como</label><select id="ver-como">${[...nuevo, ...DEMO].map(([k, t]) => `<option value="${k}" ${(esD ? k === 'dunia' : k === ui.yo) ? 'selected' : ''}>${t}</option>`).join('')}<option value="alta" ${/^(alta|codigo|entrar)/.test(v) ? 'selected' : ''}>Alguien que se registra</option></select></div>`;
+  }
+  let ultima = '';
+  function pinta(foco) {
+    let v = location.hash.slice(1) || 'codigo';
+    if (!V[v]) v = 'codigo';
+    if (/^(codigo|alta)/.test(v) && !ui.alta) ui.alta = altaBase();
+    if (/^alta-(datos|salud|medico)$/.test(v) && !ui.alta.ok) { ui.alta = { ...altaBase(), cod: 'WR-7K4M', para: 'Irene', nombre: 'Irene', sit: 'posparto', ok: 1 }; }
+    const y = v === ultima ? scrollY : 0;
+    raiz.innerHTML = (window.name === 'wr-limpio' ? '' : demo(v)) + V[v]() + (ui.aviso ? `<p class="brindis" role="status">${ic('ok')}${e(ui.aviso)}</p>` : '');
+    if (ui.aviso) { clearTimeout(pinta.t); pinta.t = setTimeout(() => { ui.aviso = ''; raiz.querySelector('.brindis')?.remove(); }, 3800); }
+    montaFig();
+    scrollTo(0, y);
+    if (foco) { const x = raiz.querySelector(foco); if (x) { x.focus(); if (x.setSelectionRange && x.type !== 'email') try { x.setSelectionRange(x.value.length, x.value.length); } catch {} } }
+    else if (v !== ultima && ultima) document.getElementById('main')?.focus({ preventScroll: true });
+    ultima = v;
+    document.title = `Wom_Ray, ${v.startsWith('d-') ? 'panel de Dunia' : 'área privada'}`;
+  }
+  const ve = h => { if (location.hash === '#' + h) pinta(); else location.hash = h; };
+  const di = t => { ui.aviso = t; };
+  const ahora = () => 'Ahora';
+
+  /* ---------- acciones ---------- */
+  const A = {
+    'pon-codigo': () => { ui.alta.cod = D.codigos.find(c => c.e === 'Sin usar')?.c || ''; pinta('#al-cod'); },
+    empieza: () => { ui.para = false; ui.ses = { i: 0, serie: 1, mol: {} }; ui.inf = null; },
+    serie: () => { const c = cli(ui.yo), s = ui.ses, p = c.plan[s.i]; if (s.serie < p.series && !s.mol[s.i]) s.serie++; else if (s.i < c.plan.length - 1) { s.i++; s.serie = 1; } else return ve('informe'); pinta(); },
+    molesta: () => { const s = ui.ses; if (s.mol[s.i]) delete s.mol[s.i]; else s.mol[s.i] = 1; pinta(); },
+    hoyno: () => { const c = cli(ui.yo); c.dias = c.dias.filter(x => x !== hoy); aviso({ id: c.id, tipo: 'informe', t: `${c.nombre} no ha podido hacer la sesión de hoy`, s: 'Ha avisado desde su área', acc: 'Ver informe' }); di('Sin problema. Dunia lo sabe'); pinta(); },
+    para: () => { ui.para = !ui.para; pinta(); },
+    modalidad: b => { const s = D.servicios[+b.dataset.i]; s[b.dataset.m] = s[b.dataset.m] ? 0 : 1; pinta(`[data-m="${b.dataset.m}"][data-i="${b.dataset.i}"]`); },
+    video: () => { di('Aquí se abre la videollamada'); pinta(); },
+    'cambia-cita': () => { di('Dunia verá que pides otro día'); pinta(); },
+    mueve: b => { const c = cli(ui.yo), n = +b.dataset.d, l = [n + 1, n + 2, n - 1].find(x => x > hoy && x < 8 && !c.dias.includes(x)); if (l) { c.dias = c.dias.filter(x => x !== n).concat(l).sort(); di(`Pasada al ${DIAS[l - 1]}`); } else di('No queda otro día libre esta semana'); pinta(); },
+    'sube-informe': () => { const c = cli(ui.yo); c.medico = { ok: 2, t: 'Informe recibido, pendiente de revisar' }; aviso({ id: c.id, tipo: 'medico', t: `${c.nombre} ha subido su informe médico`, s: 'Revísalo para activar el plan', acc: 'Ver ficha' }); di('Informe enviado a Dunia'); pinta(); },
+    'copia-datos': () => { di('Recibirás la copia en tu correo'); pinta(); },
+    'borra-datos': () => { di('En la web real te preguntará antes de borrar nada'); pinta(); },
+    abre: b => { ui.ver = b.dataset.id; ui.tab = 'plan'; },
+    atiende: b => { const a = D.avisos[+b.dataset.i]; ui.ver = a.id; ui.edit = null; if (a.acc === 'Ajustar sesión') ve('d-editor'); else { ui.tab = a.tipo === 'medico' || a.tipo === 'nuevo' ? 'salud' : 'informes'; if (a.tipo === 'informe') D.avisos.splice(+b.dataset.i, 1); ve('d-cliente'); } },
+    tab: b => { ui.tab = b.dataset.t; pinta(`[data-t="${b.dataset.t}"]`); },
+    edita: () => { ui.edit = null; },
+    valida: () => { const c = cli(ui.ver); c.medico = { ok: 1, t: /^Cuest/.test(c.medico.t) ? 'Cuestionario revisado el 13 de enero' : 'Visto bueno del 13 de enero' }; c.cuenta = c.cuenta.filter(x => !/hasta que suba|pendiente de revisar/.test(x)); if (!c.cuenta.length) c.cuenta = ['Primera sesión: empezar suave y ver cómo responde.']; D.avisos = D.avisos.filter(a => a.id !== c.id); di('Ficha revisada. Ya puedes prepararle el plan'); pinta(); },
+    anade: b => { const x = D.ejercicios[b.dataset.e], c = cli(ui.ver), pref = c.silla ? 'ruedas' : c.simple ? 'pareja' : { embarazo: 'pelota', posparto: 'silla' }[c.sit]; ui.edit.plan.push({ ej: b.dataset.e, base: x.bases.includes(pref) ? pref : x.bases[0], series: 3, reps: '10', des: 45, mat: x.bases[0] === 'pesa' ? 'Pesa rusa' : /remo/.test(b.dataset.e) ? (c.cuenta.some(q => /látex/i.test(q)) ? 'Banda sin látex' : 'Banda suave') : 'Sin material', nota: '' }); pinta(); },
+    quita: b => { ui.edit.plan.splice(+b.dataset.i, 1); pinta(); },
+    sube: b => { const i = +b.dataset.i, l = ui.edit.plan; [l[i - 1], l[i]] = [l[i], l[i - 1]]; pinta(); },
+    baja: b => { const i = +b.dataset.i, l = ui.edit.plan; [l[i + 1], l[i]] = [l[i], l[i + 1]]; pinta(); },
+    base: b => { const p = ui.edit.plan[+b.dataset.i]; p.base = b.dataset.b; delete p.fig; pinta(`[data-b="${b.dataset.b}"][data-i="${b.dataset.i}"]`); },
+    mas: b => { const p = ui.edit.plan[+b.dataset.i]; p.series = Math.min(8, p.series + 1); pinta(`[data-a=mas][data-i="${b.dataset.i}"]`); },
+    menos: b => { const p = ui.edit.plan[+b.dataset.i]; p.series = Math.max(1, p.series - 1); pinta(`[data-a=menos][data-i="${b.dataset.i}"]`); },
+    envia: () => { const c = cli(ui.ver), E = ui.edit; if (E.plan.some(p => /látex/.test(alerta(c, p)))) { di('No se puede enviar: falta material sin látex'); return pinta(); } c.plan = E.plan; c.sesion = E.sesion; c.minutos = Math.round(E.plan.reduce((s, p) => s + p.series * (40 + (+p.des || 0)), 0) / 60) + 5; if (!c.dias.length) c.dias = [3, 5]; c.notaPlan = E.nota || 'He actualizado tu sesión.'; c.mensajes.push({ d: 1, t: c.notaPlan, h: ahora() }); D.avisos = D.avisos.filter(a => a.id !== c.id); ui.edit = null; ui.tab = 'plan'; di(`Sesión enviada a ${c.lleva || c.nombre}`); ve('d-cliente'); },
+    copia: b => { const ok = () => { di('Copiado'); pinta(); }; navigator.clipboard?.writeText(b.dataset.t).then(ok, () => { di('No se pudo copiar. Selecciónalo a mano'); pinta(); }) ?? ok(); },
+  };
+  const aviso = a => { D.avisos = D.avisos.filter(x => !(x.id === a.id && x.tipo === a.tipo)); D.avisos.unshift(a); };
+
+  const F = {
+    entrar: () => { ui.yo = '4817'; ve('hoy'); },
+    codigo: d => { const cod = (d.get('cod') || '').trim().toUpperCase(), k = D.codigos.find(x => x.c === cod); ui.alta.cod = cod;
+      if (!k) ui.alta.error = 'No encuentro ese código. Revisa que tenga la forma WR-0000.'; else if (k.e === 'Usado') ui.alta.error = 'Ese código ya se ha usado. Si eres tú, entra con tu correo.'; else if (k.e === 'Caducado') ui.alta.error = 'Ese código ha caducado. Pídele a Dunia uno nuevo.';
+      else { ui.alta = { ...altaBase(), cod, para: k.para, nombre: k.para, sit: k.sit, ok: 1 }; return ve('alta-cuenta'); } pinta('#al-cod'); },
+    'alta-cuenta': d => { Object.assign(ui.alta, { quien: d.get('quien'), nombre: d.get('nombre'), apellidos: d.get('apellidos'), email: d.get('email') }); ve('alta-datos'); },
+    'alta-datos': d => { Object.assign(ui.alta, { persona: d.get('persona'), nac: d.get('nac'), tel: d.get('tel'), emer: d.get('emer'), muni: d.get('muni'), sit: d.get('sit'), circ: d.getAll('circ'), modo: d.get('modo') }); ve('alta-salud'); },
+    'alta-salud': d => { const a = ui.alta, n = preguntas(a).length; a.resp = {}; for (let i = 0; i < n; i++) if (d.get('p' + i)) a.resp['p' + i] = d.get('p' + i); a.otros = d.get('otros'); a.error = Object.keys(a.resp).length < n ? 'Faltan preguntas por contestar.' : ''; if (a.error) return pinta(); ve('alta-medico'); },
+    'alta-medico': d => { const a = ui.alta; a.luego = !!d.get('luego'); ['p1', 'p2', 'p3', 'p4'].forEach(k => (a[k] = !!d.get(k)));
+      const informe = pideInforme(a); if (informe && !a.archivo && !a.luego) { a.error = 'Sube el informe o marca que lo subirás después.'; return pinta(); }
+      let id; do id = String(1000 + Math.floor(Math.random() * 9000)); while (cli(id)); const pr = preguntas(a), si = pr.filter((_, i) => a.resp['p' + i] === 'si').map(limpia), rojo = pr.some((q, i) => q.endsWith('*') && a.resp['p' + i] === 'si');
+      const otra = a.quien === 'otra', nom = otra ? a.persona || 'Sin nombre' : a.nombre;
+      D.clientes.push({ id, nombre: nom, apellidos: otra ? '' : a.apellidos, lleva: otra ? a.nombre : undefined, simple: otra || undefined, silla: a.circ.includes('Silla de ruedas') || undefined, sit: a.sit, detalle: a.circ.length ? a.circ.join(', ') : 'Alta de hoy', modo: a.modo, rojo, medico: !informe ? { ok: 2, t: 'Cuestionario sin alertas, pendiente de revisar' } : a.archivo ? { ok: 2, t: 'Informe recibido, pendiente de revisar' } : { ok: 0, t: 'Falta el informe médico' }, cuenta: [!informe ? 'Cuestionario pendiente de revisar.' : a.archivo ? 'Informe médico pendiente de revisar.' : 'No puede empezar hasta que suba el informe médico.', ...a.circ, ...(si.some(q => /látex/.test(q)) ? ['Alergia al látex: solo material sin látex.'] : []), ...(a.otros ? [a.otros] : [])], resp: si, proxima: null, notaPlan: '', sesion: '', minutos: 0, dias: [], hechos: [], plan: [], informes: [], mensajes: [], pelo: '' });
+      const k = D.codigos.find(x => x.c === a.cod); if (k) { k.e = 'Usado'; k.id = id; }
+      aviso({ id, tipo: 'nuevo', t: `${nom} ha terminado su alta`, s: rojo ? 'Ha marcado una señal de alarma. Llámale antes de nada' : si.length ? `${si.length} ${si.length === 1 ? 'respuesta' : 'respuestas'} de salud que revisar` : 'Cuestionario de salud sin alertas', acc: 'Ver ficha' });
+      ui.yo = id; ui.alta = null; ve('alta-lista'); },
+    informe: d => { const c = cli(ui.yo), r = { f: '13 ene', e: +d.get('e'), m: +d.get('m'), z: d.get('z') || '', n: d.get('n'), en: ui.ses && Object.keys(ui.ses.mol)[0] !== undefined ? D.ejercicios[c.plan[Object.keys(ui.ses.mol)[0]].ej].n : '' }; c.informes.push(r); if (!c.hechos.includes(hoy)) c.hechos.push(hoy); if (!c.dias.includes(hoy)) c.dias.push(hoy);
+      aviso(r.m >= 2 ? { id: c.id, tipo: 'molestia', t: `${c.nombre} marcó molestia ${r.m}${r.z ? ` en ${r.z.toLowerCase()}` : ''}`, s: r.n || 'Informe de hoy', acc: 'Ajustar sesión' } : { id: c.id, tipo: 'informe', t: `${c.nombre} ha enviado su informe`, s: `Esfuerzo ${r.e}, sin molestias`, acc: 'Ver informe' });
+      ui.ses = null; ui.inf = null; di('Enviado. Dunia ya lo tiene'); ve('informes'); },
+    msg: (d, f) => { const c = f.dataset.d === '1' ? cli(ui.ver) : cli(ui.yo); c.mensajes.push({ d: +f.dataset.d, t: d.get('msg'), h: ahora() }); pinta('#msg'); },
+    'nuevo-codigo': d => { const L = 'ABCDEFGHJKMNPQRTUVWXYZ2346789'; let c; do c = 'WR-' + Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join(''); while (D.codigos.some(k => k.c === c)); ui.nuevo = { c, para: d.get('nc-n'), sit: d.get('sit'), f: 'Creado hoy', e: 'Sin usar' }; D.codigos.unshift(ui.nuevo); pinta(); },
+  };
+
+  raiz.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b); });
+  raiz.addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target; F[f.dataset.f]?.(new FormData(f), f); });
+  raiz.addEventListener('input', ev => { const t = ev.target;
+    if (t.id === 'q') { ui.busca = t.value; pinta('#q'); } else if (t.id === 'cq') { ui.catBusca = t.value; pinta('#cq'); }
+    else if (t.dataset.k) { const p = ui.edit.plan[+t.dataset.i]; p[t.dataset.k] = t.dataset.k === 'des' ? parseInt(t.value) || 0 : t.value; }
+    else if (t.id === 'ed-nota') ui.edit.nota = t.value; else if (t.id === 'ed-n') ui.edit.sesion = t.value;
+    else if (t.type === 'range') { ui.inf[t.name] = +t.value; t.style.setProperty('--v', t.value * 10 + '%'); raiz.querySelector(`#${t.name}-t`).textContent = `${t.value}, ${t.name === 'e' ? ESF[t.value] : mol(+t.value)}`; if (t.name === 'm') raiz.querySelector('#zonas').hidden = +t.value === 0; }
+  });
+  raiz.addEventListener('change', ev => { const t = ev.target;
+    if (t.id === 'ver-como') { if (t.value === 'dunia') ve('d-hoy'); else if (t.value === 'alta') { ui.alta = null; ve('codigo'); } else { ui.yo = t.value; ui.ses = null; ui.inf = null; ve('hoy'); } }
+    else if (t.name === 'filtro') { ui.filtro = t.value; pinta(); } else if (t.id === 'archivo') { ui.alta.archivo = t.files[0]?.name || ''; const z = raiz.querySelector('.sube strong'); if (z && ui.alta.archivo) z.textContent = ui.alta.archivo; }
+    else if (t.dataset.k === 'mat') pinta();
+  });
+  addEventListener('hashchange', () => pinta());
+  pinta();
+})();

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wom_Ray, entrenamiento personal y embarazo</title>
+<meta name="claude:search" content="Maqueta de web de entrenamiento personal y embarazo. Portada con una tabla de pictogramas animados: tres ejercicios y quince formas de hacerlos.">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../comun/web.css">
+<style>
+:root{--negro:#111;--gris:#50555a;--linea:#111;--c0:#7ccbf2;--c1:#7dcb5c;--c2:#cfd3d6;--c3:#ff9a3d;--c4:#ffd42e;--mio:var(--c0);
+--fig:#111;--fig2:#00000059;--figf:#fff;--figo:#fff;--figb:#c4270a;--foco:#0077b8;
+--r-borde:#111;--r-tinta:#111;--r-fondo:#fff;--r-radio:26px;--lado:clamp(16px,3.4vw,56px)}
+html{font-size:var(--zoom,100%)}
+body{background:#fff;color:var(--negro);font:400 1.125rem/1.5 "Atkinson Hyperlegible Next",Verdana,sans-serif}
+::selection{background:#111;color:#fff}:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+h1{font-size:clamp(2.1rem,3.9vw,3.6rem);line-height:1.04;font-weight:700;letter-spacing:-.025em}
+h2{font-size:clamp(1.75rem,2.9vw,2.6rem);line-height:1.1;font-weight:700;letter-spacing:-.02em}
+h3{font-size:1.3rem;line-height:1.25;font-weight:700}
+.bot{display:inline-flex;align-items:center;min-height:52px;padding:.5em 1.5em;border:0;border-radius:26px;background:#111;color:#fff;font-weight:700;text-decoration:none;transition:background .15s}.bot:hover{background:#005c8f}.bot:active{transform:translateY(1px)}
+section{padding:clamp(56px,7vw,108px) var(--lado)}
+
+.cab{display:flex;align-items:center;gap:26px;padding:12px var(--lado);position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid #111}
+.cab .marca{font-size:1.5rem;font-weight:800;margin-right:auto}
+.cab nav{display:flex;align-items:center;gap:4px 24px}.cab nav a{text-decoration:none;padding:10px 0}.cab nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.cab .cod{padding:9px 18px!important;border:2px solid #111;border-radius:26px;font-weight:700}.cab .cod:hover{background:#111;color:#fff;text-decoration:none!important}
+.letra{display:flex;border:0}.letra button{min-width:40px;height:44px;border:0;background:none;font-weight:700;line-height:1}.letra button:nth-child(1){font-size:15px}.letra button:nth-child(2){font-size:19px}.letra button:nth-child(3){font-size:24px}.letra [aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+[data-menu]{display:none}
+
+/* portada: la tabla */
+.hero{padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+.hero .h{padding:clamp(28px,3.4vw,52px) 0 clamp(20px,2vw,30px) var(--lado);max-width:1040px}.hero .h p{margin-top:12px;max-width:58ch}
+.hero .bot{margin:0 var(--lado) clamp(20px,2vw,30px) 0}
+.matriz{grid-column:1/-1;display:grid;grid-template-columns:var(--cols);border-top:2px solid #111;transition:grid-template-columns .45s cubic-bezier(.16,1,.3,1)}
+.grupos{grid-column:1/-1;margin-bottom:-16px;display:grid;grid-template-columns:var(--cols);border-top:2px solid #111;transition:grid-template-columns .45s cubic-bezier(.16,1,.3,1)}.grupos b{padding:12px 14px;font-size:1.3rem;line-height:1.2}.grupos b:nth-child(2){grid-column:span 3}.grupos b:nth-child(3){grid-column:span 2;border-left:2px solid #111}.gm{display:none}
+.nom{display:grid;grid-template-rows:64px repeat(3,var(--alto));padding-left:var(--lado)}
+.nom span{display:grid;align-content:end;padding:0 12px 14px 0;font-weight:700;line-height:1.2;border-top:2px solid #111}.nom span:first-child{border:0}
+.col{position:relative;display:grid;grid-template-rows:64px repeat(3,var(--alto));padding:0;border:0;background:var(--c);text-align:left;overflow:hidden}
+.col>b{padding:0 14px;align-self:center;font-size:1.125rem;line-height:1.15}
+.col>span{position:relative;display:block;border-top:2px solid #111;padding:12px 10px 0}
+.col svg{width:100%;height:100%;display:block}
+.col em{position:absolute;left:14px;width:44%;top:12px;font-style:normal;font-size:1rem;line-height:1.3;opacity:0;transition:opacity .2s}
+.col[aria-pressed=true] em{opacity:1;transition-delay:.18s}.col[aria-pressed=true] svg{width:56%;margin-left:44%}
+.col[aria-pressed=true]>b{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}.col:hover>b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.hero{--alto:clamp(136px,calc((100svh - 476px)/3),215px)}
+
+/* situación elegida */
+.caso{background:var(--mio);transition:background .35s;display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr));gap:26px clamp(24px,3.6vw,60px);border-top:2px solid #111}
+.caso h2{grid-row:span 1}.caso dl{display:contents}.caso dt{font-weight:700}.caso dd{margin-top:6px}
+.caso .m{grid-column:1/-1;padding-top:22px;border-top:2px solid #111}
+
+/* horario */
+.hor{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:clamp(28px,5vw,88px)}
+.hor li{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:8px 28px;padding:20px 0;border-top:2px solid #111}.hor ol{border-bottom:2px solid #111}
+.hor time{font-size:1.3rem;font-weight:700;line-height:1.25}.hor .p{margin-top:16px}
+
+/* precios en tabla */
+.pre{background:#111;color:#fff}.pre ::selection{background:#fff;color:#111}
+.pre h2{margin-bottom:30px;max-width:22ch}.pre table{width:100%;border-collapse:collapse;text-align:left}.pre th,.pre td{padding:18px 24px 18px 0;border-top:1px solid #6d7378;vertical-align:top}
+.pre thead td{border:0}.pre thead th{font-size:1.5rem;border:0;width:39%}.pre tbody th{width:22%;font-weight:400;color:#c8cdd1}.pre .eur td{font-size:1.5rem;font-weight:700}
+.pre .n{margin-top:22px;max-width:70ch;color:#e4e7e9}
+
+/* área */
+.area{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:clamp(32px,6vw,110px);align-items:center;background:var(--c0)}
+.movil{height:730px;border:9px solid #111;border-radius:40px;overflow:hidden;background:#fff}.movil iframe{border:0;width:100%;height:100%;display:block}
+.area .t{display:grid;gap:20px;justify-items:start;max-width:720px}.area li{padding:14px 0;border-top:2px solid #111}.area ul{width:100%}
+
+/* límites */
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;border-bottom:2px solid #111}
+.seg>div{padding:clamp(44px,5vw,80px) var(--lado)}.seg>div+div{border-left:2px solid #111}.seg h2{margin-bottom:22px}
+.seg p{font-size:1.3rem;line-height:1.45;max-width:38ch}
+
+/* Dunia */
+.dunia{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);padding:0}
+.dunia .t{padding:clamp(48px,6vw,96px) clamp(28px,5vw,80px) clamp(48px,6vw,96px) var(--lado);display:grid;gap:18px;align-content:center}.dunia .t p{max-width:62ch}
+.dunia dl{display:grid;margin-top:8px;max-width:640px}.dunia dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:12px 0;border-top:2px solid #111}.dunia dd{align-self:start;background:var(--c4);justify-self:start;padding:0 8px;font-weight:700}
+.foto{position:relative;min-height:600px;background:var(--c3);overflow:hidden}.foto::before{content:"";position:absolute;inset:44px;background:linear-gradient(#111,#111) 0 0/34px 2px,linear-gradient(#111,#111) 0 0/2px 34px,linear-gradient(#111,#111) 100% 0/34px 2px,linear-gradient(#111,#111) 100% 0/2px 34px,linear-gradient(#111,#111) 0 100%/34px 2px,linear-gradient(#111,#111) 0 100%/2px 34px,linear-gradient(#111,#111) 100% 100%/34px 2px,linear-gradient(#111,#111) 100% 100%/2px 34px;background-repeat:no-repeat}.foto figcaption{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(280px,70%);max-width:280px;padding:12px 16px;background:#fff;border-radius:6px;font-size:1rem;line-height:1.35}
+
+.preg{border-top:2px solid #111}.preg h2{margin-bottom:34px}#faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px clamp(28px,5vw,88px)}#faq p{margin-top:6px;max-width:58ch}
+.cita{background:var(--c1);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:clamp(28px,5vw,88px)}.cita .i{display:grid;gap:16px;align-content:start}
+.cita .reserva label.c input,.cita .reserva .op span{background:#fff}.cita .reserva .op input:checked+span{background:#111}
+a[href^=tel]{white-space:nowrap}
+footer{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center;padding:30px var(--lado)}footer .marca{font-size:1.35rem;font-weight:800;margin-right:auto}footer a:not(.marca){padding:8px 0}
+
+@media(min-width:1001px) and (max-width:1180px){.cab{gap:16px}.cab nav{gap:4px 15px;font-size:1rem}.cab nav a{white-space:nowrap}}
+@media(max-width:1000px){
+  .cab nav{display:none;position:absolute;left:0;right:0;top:100%;padding:10px var(--lado) 24px;background:#fff;border-bottom:2px solid #111}.cab nav.abierto{display:grid}.cab nav a{padding:12px 0}.cab nav .cod{text-align:center;margin-top:8px}
+  [data-menu]{display:inline-grid;place-items:center;width:48px;height:48px;border:0;background:none}.cab{gap:10px}
+  .caso,.hor,.area,.dunia,#faq,.cita,.seg{grid-template-columns:minmax(0,1fr)}.seg>div+div{border-left:0;border-top:2px solid #111}
+  .area .movil{order:2;width:min(100%,380px);margin:auto}
+}
+@media(max-width:760px){
+  .hero{grid-template-columns:minmax(0,1fr);--alto:170px}.hero .h{padding-right:var(--lado);padding-bottom:0}.hero .bot{margin:0 var(--lado) 12px;justify-self:start}
+  .matriz{grid-template-columns:minmax(0,1fr)!important}.nom,.grupos{display:none}.gm{display:block;padding:16px var(--lado) 12px;font-size:1.3rem;font-weight:700;border-bottom:2px solid #111}
+  .col{grid-template-rows:60px 0 0 0;border-bottom:2px solid #111}.col>span{display:none}
+  .col[aria-pressed=true]{grid-template-rows:60px repeat(3,var(--alto))}.col[aria-pressed=true]>span{display:block}
+  .col em{width:46%;top:14px}.col em::before{content:attr(data-n);display:block;font-weight:700}.col[aria-pressed=true] svg{margin:0 0 0 auto;width:54%;height:100%}
+  .hor li{grid-template-columns:minmax(0,1fr);gap:2px}.hor time{font-size:1rem;font-weight:400}
+  .pre thead{display:none}.pre tr{display:grid;border-top:1px solid #6d7378;padding:12px 0}.pre th,.pre td{border:0;padding:3px 0;width:auto!important}.pre td::before{content:attr(data-l) ": ";font-weight:700;font-size:1rem}
+}
+</style>
+</head>
+<body>
+<a class="saltar" href="#situacion">Saltar al contenido</a>
+<header class="cab">
+  <a class="marca" href="index.html" aria-label="Wom_Ray, inicio">Wom<i></i>Ray</a>
+  <div class="letra" role="group" aria-label="Tamaño de letra"><button data-z="100%" aria-pressed="true" aria-label="Letra normal">A</button><button data-z="115%" aria-pressed="false" aria-label="Letra grande">A</button><button data-z="132%" aria-pressed="false" aria-label="Letra muy grande">A</button></div>
+  <button data-menu aria-expanded="false" aria-controls="nav" aria-label="Menú"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+  <nav id="nav" aria-label="Principal"><a href="#empezar">Cómo se empieza</a><a href="#precios">Precios</a><a href="#dunia">Dunia</a><a href="#preguntas">Preguntas</a><a href="area.html#entrar">Entrar</a><a class="cod" href="area.html#codigo">Tengo un código</a></nav>
+</header>
+
+<main>
+<section class="hero" aria-label="Presentación">
+  <div class="h"><h1>El mismo ejercicio cambia según quién lo hace.</h1><p>Entrenamiento personal y embarazo con Dunia, por videollamada o con un plan para casa. Elige cómo entrenarías tú y mira cómo cambia cada ejercicio.</p></div>
+  <a class="bot" href="#contacto">Reservar una llamada</a>
+  <div class="grupos" aria-hidden="true"><span></span><b>Entrenamiento personal</b><b>Embarazo</b></div>
+  <div class="matriz" role="group" aria-label="Tres ejercicios, según quién los hace"></div>
+</section>
+
+<section class="caso" id="situacion" aria-live="polite"></section>
+
+<section class="hor" id="empezar">
+  <div><h2>Cómo se empieza</h2><p class="p">Todo empieza con una llamada. Lo demás se hace desde casa.</p></div>
+  <ol>
+    <li><time>20 minutos</time><div><h3>Una llamada</h3><p>Me cuentas tus circunstancias y te digo si puedo ayudarte.</p></div></li>
+    <li><time>Unos días</time><div><h3>El visto bueno médico</h3><p>En embarazo y posparto lo pido siempre. En entrenamiento personal, solo si hace falta.</p></div></li>
+    <li><time>1 minuto</time><div><h3>Tu código</h3><p>Te lo doy yo, por teléfono o por mensaje. Sirve una sola vez.</p></div></li>
+    <li><time>10 minutos</time><div><h3>Tu ficha</h3><p>Tus datos, tus circunstancias y qué tienes en casa. Al terminar recibes tu número.</p></div></li>
+    <li><time>Al revisarla</time><div><h3>Tu primera sesión</h3><p>Leo tu ficha entera antes de elegir el primer ejercicio.</p></div></li>
+  </ol>
+</section>
+
+<section class="pre" id="precios">
+  <h2>Con plan, en directo o las dos cosas</h2>
+  <table><thead><tr><td></td><th scope="col">Con tu plan</th><th scope="col">En directo</th></tr></thead><tbody>
+    <tr class="eur"><th scope="row">Precio</th><td data-l="Con tu plan">__ € al mes</td><td data-l="En directo">__ € la sesión</td></tr>
+    <tr><th scope="row">Cuándo</th><td data-l="Con tu plan">A la hora que tú quieras</td><td data-l="En directo">Con cita</td></tr>
+    <tr><th scope="row">Cómo</th><td data-l="Con tu plan">Sigues los ejercicios en tu área y mandas un informe</td><td data-l="En directo">Por videollamada, te veo y te corrijo al momento</td></tr>
+    <tr><th scope="row">Para quién</th><td data-l="Con tu plan">Personas que pueden entrenar solas con seguridad</td><td data-l="En directo">Quien prefiere que alguien mire, o entrena con otra persona</td></tr>
+    <tr><th scope="row">Qué incluye</th><td data-l="Con tu plan">Cambios cada semana, mensajes y una videollamada de revisión</td><td data-l="En directo">La sesión queda apuntada en tu área para repetirla</td></tr>
+  </tbody></table>
+  <p class="n">En algunos casos solo trabajo en directo o en persona. Te lo digo en la llamada, antes de que pagues nada.</p>
+</section>
+
+<section class="area">
+  <div class="movil"><iframe name="wr-limpio" src="area.html#sesion" title="Una sesión en el área de cliente"></iframe></div>
+  <div class="t"><h2>Tu área privada</h2><p>Se entra con el código que te da Dunia. Pruébala aquí mismo: el móvil funciona.</p>
+  <ul><li><div><h3>Tu sesión</h3><p>Un ejercicio por pantalla, dibujado como lo tienes que hacer tú.</p></div></li>
+  <li><div><h3>Tu informe</h3><p>Al acabar marcas esfuerzo y molestias. Dunia lo lee y cambia lo que toque.</p></div></li>
+  <li><div><h3>El botón de parar</h3><p>Siempre a la vista, con lo que hay que hacer si te encuentras mal.</p></div></li></ul>
+  <a class="bot" href="area.html#hoy">Abrir a pantalla completa</a></div>
+</section>
+
+<section class="seg">
+  <div><h2>En qué te ayudo</h2><p>Preparo ejercicio que encaje en tu vida, estés embarazada, lleves años sin moverte o entrenes entre turno y turno. Después de cada informe cambio lo que haga falta.</p></div>
+  <div><h2>Lo que no hago</h2><p>El ejercicio no sustituye a tu médico ni a tu fisioterapeuta, y no te prometo resultados en un plazo fijo. Si marcas una señal de alarma, la web te manda al médico antes de seguir. Si es una urgencia, llama al 112.</p></div>
+</section>
+
+<section class="dunia" id="dunia">
+  <div class="t"><h2>Dunia</h2><p>Preparo los planes de uno en uno. Si en un informe me dices que algo te ha molestado, ese ejercicio cambia antes de la siguiente sesión.</p><p>Me gusta hablar con tu matrona, tu fisioterapeuta o tu médico. Si quieren llamarme, les das mi teléfono.</p>
+  <dl><div><dt>Titulación</dt><dd>Pendiente</dd></div><div><dt>Número de colegiada o registro</dt><dd>Pendiente</dd></div><div><dt>Seguro de responsabilidad civil</dt><dd>Pendiente</dd></div></dl></div>
+  <figure class="foto"><figcaption>Foto pendiente: Dunia de pie, de cuerpo entero, sobre un fondo liso naranja como este.</figcaption></figure>
+</section>
+
+<section class="preg" id="preguntas"><h2>Preguntas</h2><div id="faq"></div></section>
+
+<section class="cita" id="contacto">
+  <div class="i"><h2>Reserva una llamada</h2><p>Veinte minutos, gratis. Te llama Dunia.</p><p>También por WhatsApp, solo para citas: <a href="tel:+34600000000">600 000 000</a></p></div>
+  <div data-reserva="tabla"></div>
+</section>
+</main>
+<footer><a class="marca" href="index.html">Wom<i></i>Ray</a><a href="#">Aviso legal</a><a href="#">Privacidad</a><a href="#">Cookies</a><a href="#">Accesibilidad</a></footer>
+
+<script src="../comun/figura.js"></script>
+<script src="../comun/web.js"></script>
+<script>
+{
+  const $ = s => document.querySelector(s), m = $('.matriz'), estrecho = matchMedia('(max-width:760px)');
+  m.innerHTML = `<div class="nom" aria-hidden="true"><span></span>${EJS.map(e => `<span>${e[1]}</span>`).join('')}</div>` + SIT.map((s, i) => `${i && SIT[i - 1].g === s.g ? '' : `<p class="gm">${s.g}</p>`}<button class="col" style="--c:var(--c${i})" data-i="${i}" aria-pressed="false"><b>${s.t}</b>${EJS.map(([k, n]) => `<span><em data-n="${n}">${s[k]}</em><svg data-fig="${figDe(k, s)}" data-estilo="pictograma" style="--figf:var(--c${i})" role="img" aria-label="${n}"></svg></span>`).join('')}</button>`).join('');
+  const elige = i => {
+    const s = SIT[i];
+    m.parentElement.style.setProperty('--cols', `minmax(158px,.7fr) ${SIT.map((_, k) => (k === i ? 'minmax(0,1.9fr)' : 'minmax(0,1fr)')).join(' ')}`);
+    m.querySelectorAll('.col').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    document.documentElement.style.setProperty('--mio', `var(--c${i})`);
+    $('#situacion').innerHTML = `<h2>${s.t}</h2><dl><div><dt>Qué trabajamos</dt><dd>${s.que}</dd></div><div><dt>Qué te pido antes</dt><dd>${s.pido}</dd></div><div><dt>Cómo entrenamos</dt><dd>${s.como}</dd></div></dl><p class="m">¿Lo tuyo no está en la tabla? Trabajas de noche, viajas mucho, llevas diez años sin moverte. <a href="#contacto">Reserva una llamada y lo hablamos</a>.</p>`;
+  };
+  m.addEventListener('click', e => { const b = e.target.closest('.col'); if (b) elige(+b.dataset.i); });
+  elige(0);
+  document.querySelector('.letra').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.documentElement.style.setProperty('--zoom', b.dataset.z); document.querySelectorAll('.letra button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  const Q = [['¿Qué material necesito?', 'Una silla que no se mueva y una pared libre. Si hace falta algo más, te digo qué comprar y cuánto cuesta.'], ['¿Puede entrenar mi padre, que tiene 80 años?', 'Sí, si tú estás delante. La cuenta la llevas tú y la sesión te va diciendo una cosa cada vez, para que se la repitas a él.'], ['Estoy embarazada. ¿Hasta cuándo puedo entrenar?', 'Depende de tu embarazo, y lo decide quien lo sigue. Yo adapto los ejercicios mientras tengas su visto bueno.'], ['¿Y si me duele algo?', 'Tocas «Me molesta» y pasas al siguiente. Me llega el aviso y lo cambio.'], ['¿Quién ve mis datos?', 'Tú y yo. Puedes pedir una copia o borrarlos cuando quieras.'], ['¿Cómo me doy de baja?', 'Desde tu área, en un minuto.']];
+  $('#faq').innerHTML = Q.map(q => `<div><h3>${q[0]}</h3><p>${q[1]}</p></div>`).join('');
+  Figura.todas();
+}
+</script>
+</body>
+</html>
